@@ -5,62 +5,108 @@ if (!isset($_SESSION['admin_powerfit'])) {
     exit;
 }
 
-require_once 'config/conexion.php';
+require_once __DIR__ . '/config/conexion.php';
 
 $msg = '';
 $error = '';
 
-// 1. LÓGICA: Alta de nuevo producto
+// 1. Alta de nuevo producto
 if (isset($_POST['crear_producto'])) {
     $nombre       = trim($_POST['nombre'] ?? '');
     $descripcion  = trim($_POST['descripcion'] ?? '');
     $precio       = floatval($_POST['precio'] ?? 0);
     $stock        = intval($_POST['stock'] ?? 0);
     $id_categoria = intval($_POST['id_categoria'] ?? 0);
-    $imagen       = 'default.jpg'; // Imagen por defecto
+    $imagen       = 'default.jpg';
 
-    if (!empty($nombre) && $precio > 0 && $id_categoria > 0) {
-        $stmtInsert = $pdo->prepare("INSERT INTO Producto (nombre, descripcion, precio, stock, imagen, id_categoria) 
-                                     VALUES (?, ?, ?, ?, ?, ?)");
+    if ($nombre !== '' && $precio > 0 && $id_categoria > 0) {
+        $stmtInsert = $pdo->prepare(
+            "INSERT INTO producto (nombre, descripcion, precio, stock, imagen, id_categoria)
+             VALUES (?, ?, ?, ?, ?, ?)"
+        );
         $stmtInsert->execute([$nombre, $descripcion, $precio, $stock, $imagen, $id_categoria]);
-        $msg = "¡Producto '$nombre' dado de alta correctamente!";
+        $msg = "¡Producto '" . htmlspecialchars($nombre) . "' dado de alta correctamente!";
     } else {
         $error = "Por favor, complete todos los campos obligatorios para el producto.";
     }
 }
 
-// 2. LÓGICA: Actualizar Stock o Precio existente
+// 2. Actualizar stock o precio existente
 if (isset($_POST['actualizar'])) {
-    $id          = intval($_POST['id_producto']);
-    $nuevoStock  = intval($_POST['stock']);
-    $nuevoPrecio = floatval($_POST['precio']);
+    $id          = intval($_POST['id_producto'] ?? 0);
+    $nuevoStock  = max(0, intval($_POST['stock'] ?? 0));
+    $nuevoPrecio = max(0, floatval($_POST['precio'] ?? 0));
 
-    $stmt = $pdo->prepare("UPDATE Producto SET stock = ?, precio = ? WHERE id_producto = ?");
+    $stmt = $pdo->prepare("UPDATE producto SET stock = ?, precio = ? WHERE id_producto = ?");
     $stmt->execute([$nuevoStock, $nuevoPrecio, $id]);
     $msg = "Producto actualizado correctamente.";
 }
 
-// 3. LÓGICA: Actualizar Estado de Envío (Delivery)
+// 3. Actualizar estado de envío y reponer stock si pasa a Cancelado
 if (isset($_POST['cambiar_estado'])) {
-    $idPedido    = intval($_POST['id_pedido']);
-    $nuevoEstado = trim($_POST['estado_delivery']);
+    $idPedido    = intval($_POST['id_pedido'] ?? 0);
+    $nuevoEstado = trim($_POST['estado_delivery'] ?? 'Pendiente');
 
-    $stmtEstado = $pdo->prepare("UPDATE Pedido SET estado_delivery = ? WHERE id_pedido = ?");
-    $stmtEstado->execute([$nuevoEstado, $idPedido]);
-    $msg = "Estado del pedido #$idPedido actualizado a '$nuevoEstado'.";
+    try {
+        $pdo->beginTransaction();
+
+        $stmtActual = $pdo->prepare("SELECT estado_delivery FROM pedido WHERE id_pedido = ? FOR UPDATE");
+        $stmtActual->execute([$idPedido]);
+        $pedidoActual = $stmtActual->fetch();
+
+        if ($pedidoActual) {
+            $estadoAnterior = (string) ($pedidoActual['estado_delivery'] ?? '');
+
+            $stmtEstado = $pdo->prepare("UPDATE pedido SET estado_delivery = ? WHERE id_pedido = ?");
+            $stmtEstado->execute([$nuevoEstado, $idPedido]);
+
+            if ($nuevoEstado === 'Cancelado' && $estadoAnterior !== 'Cancelado') {
+                $stmtItems = $pdo->prepare("SELECT id_producto, cantidad FROM detallepedido WHERE id_pedido = ?");
+                $stmtItems->execute([$idPedido]);
+                $itemsPedido = $stmtItems->fetchAll();
+
+                $stmtStock = $pdo->prepare("UPDATE producto SET stock = stock + ? WHERE id_producto = ?");
+                foreach ($itemsPedido as $item) {
+                    $stmtStock->execute([intval($item['cantidad']), intval($item['id_producto'])]);
+                }
+            }
+
+            $pdo->commit();
+            $msg = "Estado del pedido #$idPedido actualizado a '" . htmlspecialchars($nuevoEstado) . "'.";
+        } else {
+            $pdo->rollBack();
+            $error = "No se encontró el pedido #$idPedido.";
+        }
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        $error = "Error al actualizar el estado: " . $e->getMessage();
+    }
 }
 
-// Consultas de datos
-$categorias = $pdo->query("SELECT * FROM Categoria ORDER BY nombre ASC")->fetchAll();
-$productos  = $pdo->query("SELECT p.*, c.nombre AS categoria 
-                           FROM Producto p 
-                           LEFT JOIN Categoria c ON p.id_categoria = c.id_categoria 
-                           ORDER BY p.id_producto DESC")->fetchAll();
+$categorias = $pdo->query("SELECT * FROM categoria ORDER BY nombre ASC")->fetchAll();
+$productos  = $pdo->query(
+    "SELECT p.*, c.nombre AS categoria
+     FROM producto p
+     LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
+     ORDER BY p.id_producto DESC"
+)->fetchAll();
 
-$pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cli.direccion 
-                           FROM Pedido ped 
-                           JOIN Cliente cli ON ped.id_cliente = cli.id_cliente 
-                           ORDER BY ped.fecha DESC")->fetchAll();
+$pedidos = $pdo->query(
+    "SELECT ped.*, cli.nombre AS cliente, cli.telefono, cli.direccion
+     FROM pedido ped
+     JOIN cliente cli ON ped.id_cliente = cli.id_cliente
+     ORDER BY ped.fecha DESC"
+)->fetchAll();
+
+$totalRecaudado = $pdo->query(
+    "SELECT COALESCE(SUM(monto_total), 0) FROM pedido WHERE estado_delivery <> 'Cancelado'"
+)->fetchColumn();
+$pedidosTotales = count($pedidos);
+$enviosPendientes = $pdo->query(
+    "SELECT COUNT(*) FROM pedido WHERE estado_delivery IN ('Pendiente', 'En Preparación', 'En Camino')"
+)->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -74,23 +120,27 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
 </head>
 <body style="background-color: #0d0f12; color: #fff;">
 
-    <!-- Navbar Admin -->
     <nav class="navbar navbar-dark bg-black border-bottom border-secondary px-4 py-3 sticky-top">
         <div class="container-fluid">
-            <a class="logo-power fs-3" href="#">POWER<span>FIT</span> <small class="text-secondary fs-6">ADMIN</small></a>
-            <div class="d-flex align-items-center gap-3">
+            <a class="logo-power fs-3" href="index.php">POWER<span>FIT</span> <small class="text-secondary fs-6">ADMIN</small></a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 <a href="index.php" class="btn btn-outline-light btn-sm" target="_blank">
                     <i class="bi bi-shop"></i> Ver Tienda
                 </a>
-                <span class="small text-secondary d-none d-md-inline">Usuario: <strong><?= htmlspecialchars($_SESSION['admin_powerfit']) ?></strong></span>
+                <a href="clientes.php" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-people"></i> Ver Clientes
+                </a>
+                <a href="reportes.php" class="btn btn-outline-warning btn-sm">
+                    <i class="bi bi-bar-chart"></i> Reportes Financieros
+                </a>
+                <span class="small text-secondary d-none d-md-inline ms-1">Usuario: <strong><?= htmlspecialchars((string) $_SESSION['admin_powerfit']) ?></strong></span>
                 <a href="logout.php" class="btn btn-outline-danger btn-sm">Cerrar Sesión</a>
             </div>
         </div>
     </nav>
 
     <div class="container my-5">
-        
-        <!-- Notificaciones -->
+
         <?php if (!empty($msg)): ?>
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <?= $msg ?>
@@ -100,10 +150,38 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
 
         <?php if (!empty($error)): ?>
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                <?= $error ?>
+                <?= htmlspecialchars($error) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
+
+        <!-- Indicadores principales -->
+        <div class="row g-3 mb-5">
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary text-light">
+                    <div class="card-body">
+                        <div class="small text-secondary">TOTAL RECAUDADO</div>
+                        <div class="fs-3 fw-bold text-success">$<?= number_format((float) $totalRecaudado, 0, ',', '.') ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary text-light">
+                    <div class="card-body">
+                        <div class="small text-secondary">PEDIDOS TOTALES</div>
+                        <div class="fs-3 fw-bold text-info"><?= (int) $pedidosTotales ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-dark border-secondary text-light">
+                    <div class="card-body">
+                        <div class="small text-secondary">ENVÍOS PENDIENTES</div>
+                        <div class="fs-3 fw-bold text-warning"><?= (int) $enviosPendientes ?></div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Encabezado y Botón Nuevo Producto -->
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -130,20 +208,20 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
                     <?php foreach ($productos as $p): ?>
                         <tr>
                             <form method="POST">
-                                <input type="hidden" name="id_producto" value="<?= $p['id_producto'] ?>">
+                                <input type="hidden" name="id_producto" value="<?= (int) $p['id_producto'] ?>">
                                 <td>
-                                    <strong><?= htmlspecialchars($p['nombre']) ?></strong>
-                                    <div class="small text-secondary"><?= htmlspecialchars($p['descripcion']) ?></div>
+                                    <strong><?= htmlspecialchars((string) $p['nombre']) ?></strong>
+                                    <div class="small text-secondary"><?= htmlspecialchars((string) $p['descripcion']) ?></div>
                                 </td>
-                                <td><span class="badge bg-secondary"><?= htmlspecialchars($p['categoria'] ?? 'General') ?></span></td>
+                                <td><span class="badge bg-secondary"><?= htmlspecialchars((string) ($p['categoria'] ?? 'General')) ?></span></td>
                                 <td>
-                                    <input type="number" step="0.01" name="precio" value="<?= $p['precio'] ?>" class="form-control form-control-sm bg-black text-white border-secondary" required>
-                                </td>
-                                <td>
-                                    <input type="number" name="stock" value="<?= $p['stock'] ?>" class="form-control form-control-sm bg-black text-white border-secondary" required>
+                                    <input type="number" step="0.01" name="precio" value="<?= htmlspecialchars((string) $p['precio']) ?>" class="form-control form-control-sm bg-black text-white border-secondary" required>
                                 </td>
                                 <td>
-                                    <?php if ($p['stock'] > 0): ?>
+                                    <input type="number" name="stock" value="<?= (int) $p['stock'] ?>" class="form-control form-control-sm bg-black text-white border-secondary" required>
+                                </td>
+                                <td>
+                                    <?php if ((int) $p['stock'] > 0): ?>
                                         <span class="badge bg-success">Disponible</span>
                                     <?php else: ?>
                                         <span class="badge bg-danger">Sin Stock</span>
@@ -171,24 +249,25 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
                         <th>Contacto / Dirección</th>
                         <th>Monto Total</th>
                         <th>Estado Actual</th>
-                        <th style="width: 200px;">Actualizar Estado</th>
+                        <th style="width: 250px;">Actualizar / Imprimir</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (count($pedidos) > 0): ?>
                         <?php foreach ($pedidos as $ped): ?>
                             <tr>
-                                <td><strong>#<?= $ped['id_pedido'] ?></strong></td>
-                                <td class="small"><?= $ped['fecha'] ?></td>
-                                <td><?= htmlspecialchars($ped['cliente']) ?></td>
+                                <td><strong>#<?= (int) $ped['id_pedido'] ?></strong></td>
+                                <td class="small"><?= htmlspecialchars((string) $ped['fecha']) ?></td>
+                                <td><?= htmlspecialchars((string) $ped['cliente']) ?></td>
                                 <td>
-                                    <div><i class="bi bi-telephone text-secondary"></i> <?= htmlspecialchars($ped['telefono']) ?></div>
-                                    <div class="small text-secondary"><i class="bi bi-geo-alt"></i> <?= htmlspecialchars($ped['direccion']) ?></div>
+                                    <div><i class="bi bi-telephone text-secondary"></i> <?= htmlspecialchars((string) $ped['telefono']) ?></div>
+                                    <div class="small text-secondary"><i class="bi bi-geo-alt"></i> <?= htmlspecialchars((string) $ped['direccion']) ?></div>
                                 </td>
-                                <td class="text-danger fw-bold fs-5">$<?= number_format($ped['monto_total'], 0, ',', '.') ?></td>
+                                <td class="text-danger fw-bold fs-5">$<?= number_format((float) $ped['monto_total'], 0, ',', '.') ?></td>
                                 <td>
-                                    <?php 
-                                        $badgeColor = match($ped['estado_delivery']) {
+                                    <?php
+                                        $estadoActual = (string) $ped['estado_delivery'];
+                                        $badgeColor = match($estadoActual) {
                                             'Pendiente' => 'bg-warning text-dark',
                                             'En Preparación' => 'bg-info text-dark',
                                             'En Camino' => 'bg-primary',
@@ -197,22 +276,27 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
                                             default => 'bg-secondary'
                                         };
                                     ?>
-                                    <span class="badge <?= $badgeColor ?>"><?= $ped['estado_delivery'] ?></span>
+                                    <span class="badge <?= $badgeColor ?>"><?= htmlspecialchars($estadoActual) ?></span>
                                 </td>
                                 <td>
-                                    <form method="POST" class="d-flex gap-2">
-                                        <input type="hidden" name="id_pedido" value="<?= $ped['id_pedido'] ?>">
-                                        <select name="estado_delivery" class="form-select form-select-sm bg-black text-white border-secondary">
-                                            <option value="Pendiente" <?= $ped['estado_delivery'] == 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
-                                            <option value="En Preparación" <?= $ped['estado_delivery'] == 'En Preparación' ? 'selected' : '' ?>>En Preparación</option>
-                                            <option value="En Camino" <?= $ped['estado_delivery'] == 'En Camino' ? 'selected' : '' ?>>En Camino</option>
-                                            <option value="Entregado" <?= $ped['estado_delivery'] == 'Entregado' ? 'selected' : '' ?>>Entregado</option>
-                                            <option value="Cancelado" <?= $ped['estado_delivery'] == 'Cancelado' ? 'selected' : '' ?>>Cancelado</option>
-                                        </select>
-                                        <button type="submit" name="cambiar_estado" class="btn btn-outline-light btn-sm" title="Guardar estado">
-                                            <i class="bi bi-check-lg"></i>
-                                        </button>
-                                    </form>
+                                    <div class="d-flex flex-column gap-1">
+                                        <form method="POST" class="d-flex gap-1">
+                                            <input type="hidden" name="id_pedido" value="<?= (int) $ped['id_pedido'] ?>">
+                                            <select name="estado_delivery" class="form-select form-select-sm bg-black text-white border-secondary">
+                                                <option value="Pendiente" <?= $estadoActual === 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
+                                                <option value="En Preparación" <?= $estadoActual === 'En Preparación' ? 'selected' : '' ?>>En Preparación</option>
+                                                <option value="En Camino" <?= $estadoActual === 'En Camino' ? 'selected' : '' ?>>En Camino</option>
+                                                <option value="Entregado" <?= $estadoActual === 'Entregado' ? 'selected' : '' ?>>Entregado</option>
+                                                <option value="Cancelado" <?= $estadoActual === 'Cancelado' ? 'selected' : '' ?>>Cancelado</option>
+                                            </select>
+                                            <button type="submit" name="cambiar_estado" class="btn btn-outline-light btn-sm" title="Guardar estado">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </form>
+                                        <a href="imprimir_etiqueta.php?id=<?= (int) $ped['id_pedido'] ?>" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                            <i class="bi bi-printer"></i> Imprimir
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -246,7 +330,7 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
                             <select name="id_categoria" class="form-select bg-black text-white border-secondary" required>
                                 <option value="">Seleccione una categoría</option>
                                 <?php foreach ($categorias as $cat): ?>
-                                    <option value="<?= $cat['id_categoria'] ?>"><?= htmlspecialchars($cat['nombre']) ?></option>
+                                    <option value="<?= (int) $cat['id_categoria'] ?>"><?= htmlspecialchars((string) $cat['nombre']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -274,7 +358,6 @@ $pedidos    = $pdo->query("SELECT ped.*, cli.nombre AS cliente, cli.telefono, cl
         </div>
     </div>
 
-    <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

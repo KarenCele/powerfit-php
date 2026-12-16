@@ -3,66 +3,48 @@ session_start();
 require_once __DIR__ . '/config/conexion.php';
 
 $token = trim($_GET['token'] ?? '');
-$estado = 'error';
-$titulo = 'Enlace de verificación no válido';
-$detalle = 'No se encontró un código de verificación activo para esta sesión.';
-$datosCliente = null;
+$verificado = false;
+$correoMostrado = 'tu correo';
 
 if ($token !== '' && isset($_SESSION['tokens_verificacion'][$token])) {
-    $infoToken = $_SESSION['tokens_verificacion'][$token];
+    $info = $_SESSION['tokens_verificacion'][$token];
+    $stmt = $pdo->prepare('SELECT id_cliente, email FROM cliente WHERE id_cliente = :id LIMIT 1');
+    $stmt->execute(['id' => (int) $info['id_cliente']]);
+    $cli = $stmt->fetch();
 
-    try {
-        $stmt = $pdo->prepare('SELECT id_cliente, nombre, telefono, direccion, email FROM cliente WHERE id_cliente = :id LIMIT 1');
-        $stmt->execute(['id' => (int) $infoToken['id_cliente']]);
-        $datosCliente = $stmt->fetch();
-
-        if ($datosCliente) {
-            $_SESSION['cliente_verificado'] = true;
-            $_SESSION['cliente_id'] = (int) $datosCliente['id_cliente'];
-            $_SESSION['cliente_email'] = (string) $datosCliente['email'];
-            unset($_SESSION['tokens_verificacion'][$token]);
-
-            $estado = 'success';
-            $titulo = '¡Correo verificado!';
-            $detalle = 'La cuenta de ' . htmlspecialchars((string) $datosCliente['nombre']) . ' (' . htmlspecialchars((string) $datosCliente['email']) . ') quedó confirmada en POWERFIT LR.';
-        } else {
-            $detalle = 'El registro del cliente ya no existe en la base de datos.';
-        }
-    } catch (PDOException $e) {
-        $detalle = 'Error al consultar el cliente: ' . $e->getMessage();
+    if ($cli) {
+        $verificado = true;
+        $correoMostrado = (string) $cli['email'];
+        $_SESSION['cliente_verificado_email'] = $correoMostrado;
+        unset($_SESSION['tokens_verificacion'][$token]);
     }
 }
-
-$claseAlerta = match ($estado) {
-    'success' => 'alert-success',
-    default   => 'alert-warning text-dark',
-};
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificar cuenta | POWERFIT LR</title>
+    <title>Cuenta verificada | POWERFIT</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body class="bg-dark text-light d-flex align-items-center min-vh-100">
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-5">
-            <div class="card bg-secondary bg-opacity-10 border-secondary text-light shadow">
-                <div class="card-body p-4 text-center">
-                    <h1 class="h4 mb-3 fw-bold">POWERFIT LR</h1>
-                    <div class="alert <?= $claseAlerta ?> text-start" role="alert">
-                        <h2 class="h6 fw-bold"><?= htmlspecialchars($titulo) ?></h2>
-                        <p class="mb-0"><?= $detalle ?></p>
-                    </div>
-                    <a href="mis_pedidos.php" class="btn btn-danger fw-semibold me-2">Ir a Mis Pedidos</a>
-                    <a href="index.php" class="btn btn-outline-light">Ir a la tienda</a>
-                </div>
+<body class="bg-black text-light d-flex align-items-center justify-content-center min-vh-100 p-3">
+    <div class="card bg-dark border-secondary text-light shadow-lg" style="max-width: 500px; width: 100%;">
+        <div class="card-body p-4 text-center">
+            <div class="fw-bold fs-4 mb-3">
+                <span class="text-white">POWER</span><span class="text-danger">FIT</span>
             </div>
+            <?php if ($verificado): ?>
+                <div class="alert alert-success mb-4" role="alert">
+                    ¡Excelencia! Tu correo <strong><?= htmlspecialchars($correoMostrado) ?></strong> ha sido verificado con éxito. Ya podés realizar compras.
+                </div>
+            <?php else: ?>
+                <div class="alert alert-warning text-dark mb-4" role="alert">
+                    El enlace de verificación ya fue utilizado o no es válido.
+                </div>
+            <?php endif; ?>
+            <a href="index.php" class="btn btn-danger fw-bold px-4 py-2">Ir al Catálogo</a>
         </div>
     </div>
-</div>
 </body>
 </html>
