@@ -7,26 +7,25 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$nombre    = trim($_POST['nombre'] ?? '');
-$telefono  = trim($_POST['telefono'] ?? '');
-$direccion = trim($_POST['direccion'] ?? '');
-$email     = trim($_POST['email'] ?? '');
-$carritoJson = $_POST['carrito_json'] ?? '[]';
-$items = json_decode($carritoJson, true);
+$nombre           = trim($_POST['nombre'] ?? '');
+$telefono         = trim($_POST['telefono'] ?? '');
+$direccion        = trim($_POST['direccion'] ?? '');
+$email            = trim($_POST['email'] ?? '');
+$modalidadEntrega = trim($_POST['modalidad_entrega'] ?? 'Envío a domicilio (Delivery)');
+$metodoPago       = trim($_POST['metodo_pago'] ?? 'Efectivo');
+$carritoRaw       = $_POST['datos_carrito'] ?? ($_POST['carrito_json'] ?? '[]');
+$items            = json_decode($carritoRaw, true);
 
 if (!is_array($items) || count($items) === 0) {
-    $_SESSION['flash_error'] = 'Tu pedido está vacío.';
     header('Location: index.php');
     exit;
 }
 
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $_SESSION['flash_error'] = 'Ingresá un correo electrónico válido para confirmar el pedido.';
-    header('Location: index.php');
-    exit;
+    die('Ingresá un correo electrónico válido para confirmar el pedido.');
 }
 
-$stmtCliente = $pdo->prepare('SELECT id_cliente, nombre, telefono, direccion, email FROM cliente WHERE email = :email LIMIT 1');
+$stmtCliente = $pdo->prepare('SELECT id_cliente, nombre, telefono, direccion, email FROM cliente WHERE LOWER(email) = LOWER(:email) LIMIT 1');
 $stmtCliente->execute(['email' => $email]);
 $cliente = $stmtCliente->fetch();
 
@@ -38,6 +37,7 @@ if (!$cliente):
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cuenta requerida | POWERFIT</title>
+    <link rel="icon" type="image/jpeg" href="img/logopfjpeg.jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-black text-light d-flex align-items-center justify-content-center min-vh-100 p-3">
@@ -67,16 +67,21 @@ if (!$cliente):
     exit;
 endif;
 
+$etiquetaModalidad = stripos($modalidadEntrega, 'retiro') !== false ? 'Retiro' : 'Delivery';
+$direccionConDetalle = $direccion !== ''
+    ? $direccion . ' [' . $etiquetaModalidad . ' - ' . $metodoPago . ']'
+    : (string) $cliente['direccion'];
+
 try {
     $pdo->beginTransaction();
 
-    $montoTotal = 0;
+    $montoTotal = 0.0;
     $productosValidados = [];
 
     $stmtProd = $pdo->prepare('SELECT id_producto, nombre, precio, stock FROM producto WHERE id_producto = :id FOR UPDATE');
 
     foreach ($items as $item) {
-        $idProd = (int) ($item['id_producto'] ?? $item['id'] ?? 0);
+        $idProd   = (int) ($item['id_producto'] ?? $item['id'] ?? 0);
         $cantidad = max(1, (int) ($item['cantidad'] ?? 1));
 
         if ($idProd <= 0) {
@@ -98,9 +103,8 @@ try {
         $montoTotal += $precioUnitario * $cantidad;
 
         $productosValidados[] = [
-            'id_producto'     => $idProd,
-            'cantidad'        => $cantidad,
-            'precio_unitario' => $precioUnitario,
+            'id_producto' => $idProd,
+            'cantidad'    => $cantidad,
         ];
     }
 
@@ -109,7 +113,6 @@ try {
     }
 
     $idCliente = (int) $cliente['id_cliente'];
-    $direccionPedido = $direccion !== '' ? $direccion : (string) $cliente['direccion'];
 
     if ($nombre !== '' || $telefono !== '' || $direccion !== '') {
         $stmtUpdCli = $pdo->prepare(
@@ -122,27 +125,26 @@ try {
         $stmtUpdCli->execute([
             'nombre'     => $nombre,
             'telefono'   => $telefono,
-            'direccion'  => $direccion,
+            'direccion'  => $direccionConDetalle,
             'id_cliente' => $idCliente,
         ]);
     }
 
     $stmtPedido = $pdo->prepare(
-        'INSERT INTO pedido (id_cliente, fecha, direccion, estado_delivery, monto_total)
-         VALUES (:id_cliente, NOW(), :direccion, :estado_delivery, :monto_total)'
+        'INSERT INTO pedido (id_cliente, fecha, monto_total, estado_delivery)
+         VALUES (:id_cliente, NOW(), :monto_total, :estado_delivery)'
     );
     $stmtPedido->execute([
         'id_cliente'      => $idCliente,
-        'direccion'       => $direccionPedido,
-        'estado_delivery' => 'Pendiente',
         'monto_total'     => $montoTotal,
+        'estado_delivery' => 'Pendiente',
     ]);
 
     $idPedido = (int) $pdo->lastInsertId();
 
     $stmtDetalle = $pdo->prepare(
-        'INSERT INTO detallepedido (id_pedido, id_producto, cantidad, precio_unitario)
-         VALUES (:id_pedido, :id_producto, :cantidad, :precio_unitario)'
+        'INSERT INTO detallepedido (id_pedido, id_producto, cantidad)
+         VALUES (:id_pedido, :id_producto, :cantidad)'
     );
     $stmtStock = $pdo->prepare(
         'UPDATE producto SET stock = stock - :cantidad WHERE id_producto = :id_producto'
@@ -150,10 +152,9 @@ try {
 
     foreach ($productosValidados as $pv) {
         $stmtDetalle->execute([
-            'id_pedido'       => $idPedido,
-            'id_producto'     => $pv['id_producto'],
-            'cantidad'        => $pv['cantidad'],
-            'precio_unitario' => $pv['precio_unitario'],
+            'id_pedido'   => $idPedido,
+            'id_producto' => $pv['id_producto'],
+            'cantidad'    => $pv['cantidad'],
         ]);
         $stmtStock->execute([
             'cantidad'    => $pv['cantidad'],
@@ -162,14 +163,12 @@ try {
     }
 
     $pdo->commit();
-    $_SESSION['flash_pedido_ok'] = "¡Pedido N° {$idPedido} registrado correctamente! El área de delivery preparará su paquete.";
-    header('Location: index.php');
+    $_SESSION['cliente_email'] = $email;
+    header('Location: index.php?pedido=exito&nro=' . $idPedido);
     exit;
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    $_SESSION['flash_error'] = 'No se pudo registrar el pedido: ' . $e->getMessage();
-    header('Location: index.php');
-    exit;
+    die('No se pudo registrar el pedido: ' . htmlspecialchars($e->getMessage()));
 }

@@ -1,11 +1,9 @@
 <?php
 require_once 'config/conexion.php';
 
-// Consultamos las categorías disponibles en la BD
 $queryCat = $pdo->query("SELECT * FROM Categoria ORDER BY nombre ASC");
 $categorias = $queryCat->fetchAll();
 
-// Consultamos productos vinculados con su categoría
 $sql = "SELECT p.*, c.nombre AS categoria_nombre 
         FROM Producto p 
         LEFT JOIN Categoria c ON p.id_categoria = c.id_categoria
@@ -19,7 +17,7 @@ $productos = $queryProd->fetchAll();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>POWERFIT LR — Catálogo Oficial</title>
-    <!-- Bootstrap 5 CSS -->
+    <link rel="icon" type="image/jpeg" href="img/logopfjpeg.jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="css/style.css">
@@ -27,14 +25,17 @@ $productos = $queryProd->fetchAll();
 <body>
 
     <!-- Botón WhatsApp flotante -->
-    <a href="https://wa.me/543804324283?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta" class="whatsapp-float" target="_blank">
+    <a href="https://wa.me/5493804434113?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta" class="whatsapp-float" target="_blank">
         <i class="bi bi-whatsapp"></i>
     </a>
 
-    <!-- Navbar con Carrito -->
+    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark navbar-powerfit sticky-top">
         <div class="container">
-            <a class="logo-power" href="#">POWER<span>FIT</span> <small class="text-secondary fs-6">LR</small></a>
+            <a class="navbar-brand d-flex align-items-center gap-2 logo-power" href="#inicio">
+                <img src="img/logopfjpeg.jpeg" alt="POWERFIT" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover;" class="border border-danger">
+                <span>POWER<span>FIT</span> <small class="text-secondary fs-6">LR</small></span>
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -43,24 +44,23 @@ $productos = $queryProd->fetchAll();
                     <li class="nav-item"><a class="nav-link active" href="#inicio">Inicio</a></li>
                     <li class="nav-item"><a class="nav-link" href="#catalogo">Catálogo</a></li>
                     <li class="nav-item"><a class="nav-link" href="#sucursales">Sucursales</a></li>
-                    
-                    <!-- Botón disparador del Carrito -->
+
                     <li class="nav-item ms-lg-2">
                         <button class="btn btn-outline-light btn-sm d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#offcanvasCart">
-                            <i class="bi bi-cart3"></i> Mi Pedido 
+                            <i class="bi bi-cart3"></i> Mi Pedido
                             <span class="badge bg-danger" id="cart-count">0</span>
                         </button>
                     </li>
 
                     <li class="nav-item">
-                        <a href="mis_pedidos.php" class="nav-link">Mis Pedidos</a>
+                        <a href="mis_pedidos.php" class="btn btn-warning btn-sm text-dark fw-bold px-3">Seguir Pedido</a>
                     </li>
 
                     <li class="nav-item">
-                        <a href="registro.php" class="nav-link">Registro</a>
+                        <a href="registro.php" class="btn btn-outline-light btn-sm px-3">Registrarme</a>
                     </li>
 
-                    <li class="nav-item ms-lg-2">
+                    <li class="nav-item ms-lg-1">
                         <a href="login.php" class="btn btn-outline-danger btn-sm px-3">Admin</a>
                     </li>
                 </ul>
@@ -79,11 +79,14 @@ $productos = $queryProd->fetchAll();
     <!-- Banner Principal -->
     <header id="inicio" class="hero-powerfit text-center d-flex align-items-center py-5">
         <div class="container">
-            <div class="badge-sucursales mb-3">
-                📍 LOCALES: ZONA SUR / ZONA OESTE (LA RIOJA)
+            <img src="img/logopfjpeg.jpeg" alt="POWERFIT" style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover;" class="mb-3 border border-danger shadow">
+            <div class="mb-3">
+                <span class="badge bg-dark border border-secondary text-light px-3 py-2 rounded-pill">
+                    📍 LOCALES: ZONA SUR (LA RIOJA)
+                </span>
             </div>
             <h1 class="fw-bold mb-2">POWERFIT NUTRITION</h1>
-            <p class="fs-5 text-danger fw-bold text-uppercase mb-3">Horario continuo hasta las 22:00 hs</p>
+            <p class="fs-5 text-danger fw-bold text-uppercase mb-3">HORARIO CONTINUO HASTA LAS 22:00 HS</p>
             <p class="text-secondary col-lg-6 mx-auto mb-4 small">
                 Suplementación deportiva, indumentaria fitness y accesorios. Envíos y delivery en todo el radio urbano.
             </p>
@@ -116,12 +119,12 @@ $productos = $queryProd->fetchAll();
                 <div class="col-12 col-md-6 col-lg-3 producto-item" data-categoria="<?= $prod['id_categoria'] ?>">
                     <div class="card h-100 card-product text-white">
                         <div class="card-img-container d-flex align-items-center justify-content-center p-3" style="height: 220px; background-color: #111;">
-    <?php if (!empty($prod['imagen']) && file_exists('img/' . $prod['imagen'])): ?>
-        <img src="img/<?= htmlspecialchars($prod['imagen']) ?>" alt="<?= htmlspecialchars($prod['nombre']) ?>" style="max-height: 100%; max-width: 100%; object-fit: contain;">
-    <?php else: ?>
-        <span class="text-secondary small fw-bold"><?= strtoupper(htmlspecialchars($prod['nombre'])) ?></span>
-    <?php endif; ?>
-</div>
+                            <?php if (!empty($prod['imagen']) && file_exists('img/' . $prod['imagen'])): ?>
+                                <img src="img/<?= htmlspecialchars($prod['imagen']) ?>" alt="<?= htmlspecialchars($prod['nombre']) ?>" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                            <?php else: ?>
+                                <span class="text-secondary small fw-bold"><?= strtoupper(htmlspecialchars($prod['nombre'])) ?></span>
+                            <?php endif; ?>
+                        </div>
                         <div class="card-body d-flex flex-column">
                             <span class="badge bg-danger mb-2 align-self-start" style="font-size: 0.7rem;">
                                 <?= htmlspecialchars($prod['categoria_nombre'] ?? 'POWERFIT') ?>
@@ -138,7 +141,7 @@ $productos = $queryProd->fetchAll();
                                     <span class="badge bg-secondary">SIN STOCK</span>
                                 <?php endif; ?>
                             </div>
-                            <button class="btn btn-powerfit w-100" 
+                            <button class="btn btn-powerfit w-100"
                                     onclick="agregarAlCarrito(<?= $prod['id_producto'] ?>, '<?= htmlspecialchars($prod['nombre']) ?>', <?= $prod['precio'] ?>, <?= $prod['stock'] ?>)"
                                     <?= $prod['stock'] == 0 ? 'disabled' : '' ?>>
                                 <?= $prod['stock'] > 0 ? 'AGREGAR AL PEDIDO' : 'AGOTADO' ?>
@@ -157,7 +160,7 @@ $productos = $queryProd->fetchAll();
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column">
-            
+
             <!-- Listado dinámico de ítems -->
             <div id="items-carrito" class="flex-grow-1">
                 <p class="text-secondary text-center my-4">Tu pedido está vacío.</p>
@@ -173,7 +176,7 @@ $productos = $queryProd->fetchAll();
                 <!-- Formulario de entrega a domicilio -->
                 <form action="procesar_pedido.php" method="POST">
                     <input type="hidden" name="datos_carrito" id="datos_carrito">
-                    
+
                     <h6 class="text-uppercase text-secondary small mb-2">Datos de Entrega (Delivery)</h6>
                     <div class="mb-2">
                         <input type="text" name="nombre" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Nombre completo" required>
@@ -184,8 +187,20 @@ $productos = $queryProd->fetchAll();
                     <div class="mb-2">
                         <input type="text" name="direccion" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Dirección y Barrio (La Rioja)" required>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-2">
                         <input type="email" name="email" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Correo electrónico (opcional)">
+                    </div>
+                    <div class="mb-2">
+                        <select name="modalidad_entrega" class="form-select form-select-sm bg-black text-white border-secondary">
+                            <option value="Envío a domicilio (Delivery)" selected>Entrega: Envío a domicilio (Delivery)</option>
+                            <option value="Retiro en local">Entrega: Retiro en local</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <select name="metodo_pago" class="form-select form-select-sm bg-black text-white border-secondary">
+                            <option value="Efectivo" selected>Pago: Efectivo (contra entrega / en local)</option>
+                            <option value="Transferencia">Pago: Transferencia</option>
+                        </select>
                     </div>
 
                     <button type="submit" class="btn btn-powerfit w-100 py-2" id="btn-confirmar-pedido" disabled>
@@ -200,7 +215,7 @@ $productos = $queryProd->fetchAll();
     <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
         <div class="container">
             <p class="text-white mb-1">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
-            <p class="small mb-2">WhatsApp: 380-4324283 | La Rioja Capital</p>
+            <p class="small mb-2">WhatsApp: +54 9 3804-434113 | La Rioja Capital</p>
             <small class="text-secondary">&copy; 2026 Tesis UNLaR</small>
         </div>
     </footer>

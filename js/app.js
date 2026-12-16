@@ -3,10 +3,15 @@
 let carrito = [];
 
 function agregarAlCarrito(id, nombre, precio, maxStock) {
+    const limite = parseInt(maxStock, 10) || 0;
+    if (limite <= 0) {
+        return;
+    }
+
     const itemExistente = carrito.find(item => item.id === id);
 
     if (itemExistente) {
-        if (itemExistente.cantidad < maxStock) {
+        if (itemExistente.cantidad < itemExistente.maxStock) {
             itemExistente.cantidad++;
         } else {
             alert("Has alcanzado el límite de existencias disponibles para este producto.");
@@ -18,10 +23,16 @@ function agregarAlCarrito(id, nombre, precio, maxStock) {
             nombre: nombre,
             precio: parseFloat(precio),
             cantidad: 1,
-            maxStock: maxStock
+            maxStock: limite
         });
     }
+
     actualizarVistaCarrito();
+
+    const offcanvasEl = document.getElementById('offcanvasCart');
+    if (offcanvasEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).show();
+    }
 }
 
 function eliminarDelCarrito(id) {
@@ -38,37 +49,55 @@ function actualizarVistaCarrito() {
 
     let total = 0;
     let itemsTotales = 0;
-    contenedor.innerHTML = '';
+
+    if (contenedor) {
+        contenedor.innerHTML = '';
+    }
 
     if (carrito.length === 0) {
-        contenedor.innerHTML = '<p class="text-secondary text-center my-4">Tu pedido está vacío.</p>';
-        btnConfirmar.disabled = true;
+        if (contenedor) {
+            contenedor.innerHTML = '<p class="text-secondary text-center my-4">Tu pedido está vacío.</p>';
+        }
+        if (btnConfirmar) {
+            btnConfirmar.disabled = true;
+        }
     } else {
-        btnConfirmar.disabled = false;
+        if (btnConfirmar) {
+            btnConfirmar.disabled = false;
+        }
         carrito.forEach(item => {
             const subtotal = item.precio * item.cantidad;
             total += subtotal;
             itemsTotales += item.cantidad;
 
-            contenedor.innerHTML += `
-                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-dark pb-2">
-                    <div>
-                        <h6 class="mb-0 text-white">${item.nombre}</h6>
-                        <small class="text-secondary">$${item.precio.toLocaleString('es-AR')} x ${item.cantidad} u.</small>
+            if (contenedor) {
+                contenedor.innerHTML += `
+                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-dark pb-2">
+                        <div>
+                            <h6 class="mb-0 text-white">${item.nombre}</h6>
+                            <small class="text-secondary">$${item.precio.toLocaleString('es-AR')} x ${item.cantidad} u.</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-danger fw-bold">$${subtotal.toLocaleString('es-AR')}</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="eliminarDelCarrito(${item.id})">&times;</button>
+                        </div>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="text-danger fw-bold">$${subtotal.toLocaleString('es-AR')}</span>
-                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="eliminarDelCarrito(${item.id})">&times;</button>
-                    </div>
-                </div>
-            `;
+                `;
+            }
         });
     }
 
-    badgeContador.textContent = itemsTotales;
-    totalElemento.textContent = `$${total.toLocaleString('es-AR')}`;
-    inputHidden.value = JSON.stringify(carrito);
+    if (badgeContador) {
+        badgeContador.textContent = itemsTotales;
+    }
+    if (totalElemento) {
+        totalElemento.textContent = `$${total.toLocaleString('es-AR')}`;
+    }
+    if (inputHidden) {
+        inputHidden.value = JSON.stringify(carrito);
+    }
 }
+
 // Filtrado interactivo por categoría en el catálogo
 function filtrarCategoria(catId, btnElement) {
     // 1. Alternar estilo visual de los botones
@@ -77,13 +106,16 @@ function filtrarCategoria(catId, btnElement) {
         btn.classList.remove('btn-danger');
         btn.classList.add('btn-outline-secondary');
     });
-    btnElement.classList.remove('btn-outline-secondary');
-    btnElement.classList.add('btn-danger');
-// 2. Mostrar u ocultar las tarjetas según el id_categoria
+    if (btnElement) {
+        btnElement.classList.remove('btn-outline-secondary');
+        btnElement.classList.add('btn-danger');
+    }
+
+    // 2. Mostrar u ocultar las tarjetas según el id_categoria
     const items = document.querySelectorAll('.producto-item');
     items.forEach(item => {
         const itemCat = item.getAttribute('data-categoria');
-        if (catId === 'todas' || itemCat === catId) {
+        if (catId === 'todas' || itemCat === String(catId)) {
             item.style.display = 'block';
         } else {
             item.style.display = 'none';

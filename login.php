@@ -27,7 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso Administración — POWERFIT</title>
+    <title>POWERFIT ADMIN — Acceso</title>
+    <link rel="icon" type="image/jpeg" href="img/logopfjpeg.jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -35,18 +36,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="card bg-dark text-white border-secondary p-4" style="max-width: 400px; width: 100%;">
         <div class="text-center mb-4">
+            <img src="img/logopfjpeg.jpeg" alt="POWERFIT" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover;" class="mb-2 border border-danger">
             <h2 class="impact-title fs-1 mb-0">POWER<span class="text-danger">FIT</span></h2>
             <small class="text-secondary">PANEL DE GESTIÓN INTERNO</small>
         </div>
 
         <?php if (!empty($error)): ?>
-            <div class="alert alert-danger py-2 text-center small"><?= $error ?></div>
+            <div class="alert alert-danger py-2 text-center small"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
 
         <form method="POST">
             <div class="mb-3">
                 <label class="text-secondary small mb-1">Usuario</label>
-                <input type="text" name="username" class="form-control bg-black text-white border-secondary" required>
+                <input type="text" name="username" class="form-control bg-black text-white border-secondary" required autofocus>
             </div>
             <div class="mb-4">
                 <label class="text-secondary small mb-1">Contraseña</label>

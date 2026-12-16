@@ -2,43 +2,31 @@
 session_start();
 require_once __DIR__ . '/config/conexion.php';
 
-$pedidoId = (int) ($_GET['id'] ?? 0);
+$idPedido = intval($_GET['id'] ?? 0);
 $pedido = null;
-$items = [];
-$errorDb = '';
+$errorMsg = '';
 
-try {
-    if ($pedidoId > 0) {
+if ($idPedido <= 0) {
+    $errorMsg = 'ID de pedido inválido.';
+} else {
+    try {
         $stmt = $pdo->prepare(
-            'SELECT p.id_pedido, p.fecha, p.monto_total, p.estado_delivery, c.nombre, c.telefono, c.direccion, c.email
+            'SELECT p.id_pedido, p.fecha, p.monto_total, p.estado_delivery,
+                    c.nombre, c.telefono, c.direccion, c.email
              FROM pedido p
              INNER JOIN cliente c ON c.id_cliente = p.id_cliente
-             WHERE p.id_pedido = :id LIMIT 1'
+             WHERE p.id_pedido = ?
+             LIMIT 1'
         );
-        $stmt->execute(['id' => $pedidoId]);
+        $stmt->execute([$idPedido]);
         $pedido = $stmt->fetch();
-    } else {
-        $stmt = $pdo->query(
-            'SELECT p.id_pedido, p.fecha, p.monto_total, p.estado_delivery, c.nombre, c.telefono, c.direccion, c.email
-             FROM pedido p
-             INNER JOIN cliente c ON c.id_cliente = p.id_cliente
-             ORDER BY p.id_pedido DESC LIMIT 1'
-        );
-        $pedido = $stmt->fetch();
-    }
 
-    if ($pedido) {
-        $stmtItems = $pdo->prepare(
-            'SELECT d.cantidad, d.precio_unitario, pr.nombre
-             FROM detallepedido d
-             INNER JOIN producto pr ON pr.id_producto = d.id_producto
-             WHERE d.id_pedido = :id_pedido'
-        );
-        $stmtItems->execute(['id_pedido' => $pedido['id_pedido']]);
-        $items = $stmtItems->fetchAll();
+        if (!$pedido) {
+            $errorMsg = 'No se encontró el pedido #' . $idPedido . '.';
+        }
+    } catch (PDOException $e) {
+        $errorMsg = 'Error al consultar la etiqueta: ' . $e->getMessage();
     }
-} catch (PDOException $e) {
-    $errorDb = 'Error al cargar la etiqueta: ' . $e->getMessage();
 }
 ?>
 <!DOCTYPE html>
@@ -47,54 +35,182 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Etiqueta de Envío | POWERFIT LR</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 24px 12px;
+            background: #e9ecef;
+            font-family: "Courier New", Courier, monospace;
+            color: #111111;
+        }
+        .ticket-wrapper {
+            width: 390px;
+            max-width: 100%;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 18px 20px 22px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+        }
+        .btn-imprimir-full {
+            display: block;
+            width: 100%;
+            background: #080808;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-bottom: 18px;
+        }
+        .btn-imprimir-full:hover {
+            background: #222222;
+        }
+        .ticket-header {
+            text-align: center;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #111111;
+        }
+        .ticket-brand {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin: 0 0 4px;
+        }
+        .ticket-sub {
+            font-size: 13px;
+            line-height: 1.35;
+            margin: 0;
+        }
+        .ticket-despacho {
+            text-align: center;
+            padding: 12px 0;
+            border-bottom: 1px dashed #222222;
+        }
+        .ticket-despacho-titulo {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin: 0 0 4px;
+        }
+        .ticket-meta {
+            font-size: 13px;
+            margin: 0;
+        }
+        .ticket-body {
+            padding: 12px 0;
+            border-bottom: 1px dashed #222222;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .ticket-label-dest {
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .ticket-dest-nombre {
+            font-size: 16px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .ticket-linea {
+            margin: 2px 0;
+        }
+        .ticket-total {
+            text-align: right;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 12px 0;
+            border-bottom: 2px solid #111111;
+        }
+        .ticket-footer {
+            text-align: center;
+            padding-top: 14px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        .error-box {
+            max-width: 420px;
+            margin: 30px auto;
+            background: #fff;
+            border: 1px solid #dc3545;
+            color: #842029;
+            padding: 16px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
         @media print {
-            .no-print { display: none !important; }
-            body { background: #fff !important; color: #000 !important; }
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .ticket-wrapper {
+                box-shadow: none;
+                width: 100%;
+                max-width: 100%;
+                padding: 8px 12px;
+            }
         }
     </style>
 </head>
-<body class="bg-light text-dark py-4">
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-        <a href="mis_pedidos.php" class="btn btn-outline-dark btn-sm">Volver a pedidos</a>
-        <button type="button" onclick="window.print()" class="btn btn-dark btn-sm fw-semibold">Imprimir etiqueta</button>
-    </div>
-
-    <?php if ($errorDb !== ''): ?>
-        <div class="alert alert-danger"><?= htmlspecialchars($errorDb) ?></div>
-    <?php elseif (!$pedido): ?>
-        <div class="alert alert-warning">No hay pedidos disponibles para generar etiqueta.</div>
+<body>
+    <?php if ($errorMsg !== ''): ?>
+        <div class="error-box"><?= htmlspecialchars($errorMsg) ?></div>
     <?php else: ?>
-        <div class="card border-2 border-dark mx-auto shadow-sm" style="max-width: 560px;">
-            <div class="card-header bg-dark text-danger d-flex justify-content-between align-items-center">
-                <span class="fw-bold">POWERFIT LR — ENVÍO</span>
-                <span class="badge bg-danger text-white">PEDIDO #<?= (int) $pedido['id_pedido'] ?></span>
+        <?php
+            $nroFormateado = '#' . str_pad((string) (int) $pedido['id_pedido'], 5, '0', STR_PAD_LEFT);
+            $fechaRaw = (string) $pedido['fecha'];
+            $fechaFormateada = $fechaRaw;
+            $ts = strtotime($fechaRaw);
+            if ($ts !== false) {
+                $fechaFormateada = date('d/m/Y H:i', $ts);
+            }
+        ?>
+        <div class="ticket-wrapper">
+            <button type="button" onclick="window.print()" class="btn-imprimir-full no-print">
+                🖨️ IMPRIMIR ETIQUETA
+            </button>
+
+            <div class="ticket-header">
+                <p class="ticket-brand">POWERFIT LR</p>
+                <p class="ticket-sub">Suplementos &amp; Indumentaria<br>La Rioja, Capital</p>
             </div>
-            <div class="card-body">
-                <p class="mb-1"><strong>Destinatario:</strong> <?= htmlspecialchars((string) $pedido['nombre']) ?></p>
-                <p class="mb-1"><strong>Teléfono:</strong> <?= htmlspecialchars((string) $pedido['telefono']) ?></p>
-                <p class="mb-1"><strong>Dirección:</strong> <?= htmlspecialchars((string) $pedido['direccion']) ?></p>
-                <p class="mb-1"><strong>Correo:</strong> <?= htmlspecialchars((string) ($pedido['email'] ?? '-')) ?></p>
-                <p class="mb-1"><strong>Fecha:</strong> <?= htmlspecialchars((string) $pedido['fecha']) ?></p>
-                <p class="mb-2"><strong>Estado:</strong> <?= htmlspecialchars((string) $pedido['estado_delivery']) ?></p>
 
-                <?php if (!empty($items)): ?>
-                    <hr>
-                    <p class="small fw-bold mb-1">Productos:</p>
-                    <ul class="small mb-2">
-                        <?php foreach ($items as $item): ?>
-                            <li><?= (int) $item['cantidad'] ?>x <?= htmlspecialchars((string) $item['nombre']) ?> ($<?= number_format((float) $item['precio_unitario'], 0, ',', '.') ?>)</li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
+            <div class="ticket-despacho">
+                <p class="ticket-despacho-titulo">DESPACHO / DELIVERY</p>
+                <p class="ticket-meta">Pedido: <?= htmlspecialchars($nroFormateado) ?> | <?= htmlspecialchars($fechaFormateada) ?></p>
+            </div>
 
-                <hr>
-                <p class="h5 mb-0"><strong>Total:</strong> $<?= number_format((float) $pedido['monto_total'], 0, ',', '.') ?></p>
+            <div class="ticket-body">
+                <div class="ticket-label-dest">DESTINATARIO:</div>
+                <div class="ticket-dest-nombre"><?= htmlspecialchars((string) $pedido['nombre']) ?></div>
+                <div class="ticket-linea"><strong>Dirección:</strong> <?= htmlspecialchars((string) $pedido['direccion']) ?></div>
+                <div class="ticket-linea"><strong>Teléfono:</strong> <?= htmlspecialchars((string) $pedido['telefono']) ?></div>
+                <div class="ticket-linea"><strong>Estado:</strong> <?= htmlspecialchars((string) $pedido['estado_delivery']) ?></div>
+            </div>
+
+            <div class="ticket-total">
+                TOTAL A COBRAR: $<?= number_format((float) $pedido['monto_total'], 0, ',', '.') ?>
+            </div>
+
+            <div class="ticket-footer">
+                ¡Gracias por tu compra!<br>
+                Instagram: @powerfit.lr
             </div>
         </div>
     <?php endif; ?>
-</div>
 </body>
 </html>
