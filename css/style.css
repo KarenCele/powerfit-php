@@ -1,0 +1,127 @@
+@import url('https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Montserrat:wght@400;600;800&display=swap');
+
+body {
+    background-color: #080808;
+    color: #ffffff;
+    font-family: 'Montserrat', sans-serif;
+}
+
+
+h1, h2, h3, .impact-title {
+    font-family: 'Teko', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+
+.navbar-powerfit {
+    background-color: #000000;
+    border-bottom: 2px solid #e50914;
+    padding: 12px 0;
+}
+
+.logo-power {
+    font-family: 'Teko', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 2px;
+    color: #ffffff;
+    text-decoration: none;
+}
+.logo-power span {
+    color: #e50914;
+}
+
+.hero-powerfit {
+    min-height: 52vh;
+    background: linear-gradient(rgba(0,0,0,0.85), rgba(8,8,8,0.98)), 
+                radial-gradient(circle at center, #2b0003 0%, #080808 80%);
+    border-bottom: 1px solid #1c1c1c;
+}
+
+.hero-powerfit h1 {
+    font-size: 4rem;
+    line-height: 0.95;
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(229, 9, 20, 0.4);
+}
+
+.badge-sucursales {
+    background: #151515;
+    border: 1px solid #333;
+    color: #ddd;
+    font-size: 0.85rem;
+    padding: 6px 14px;
+    border-radius: 50px;
+    display: inline-block;
+}
+
+
+.card-product {
+    background: #111111;
+    border: 1px solid #222222;
+    border-radius: 6px;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.card-product:hover {
+    transform: translateY(-4px);
+    border-color: #e50914 !important;
+}
+
+.card-img-placeholder {
+    height: 160px;
+    background: #181818;
+    border-bottom: 1px solid #222;
+    color: #666;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.price-tag {
+    font-family: 'Teko', sans-serif;
+    font-size: 2rem;
+    color: #ffffff;
+    line-height: 1;
+}
+
+.btn-powerfit {
+    background-color: #e50914;
+    color: #ffffff;
+    font-family: 'Teko', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 14px;
+    transition: background 0.2s;
+}
+
+.btn-powerfit:hover {
+    background-color: #b3070f;
+    color: #ffffff;
+}
+
+
+.whatsapp-float {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background-color: #25d366;
+    color: white;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
+    z-index: 999;
+    text-decoration: none;
+    transition: transform 0.2s;
+}
+
+.whatsapp-float:hover {
+    transform: scale(1.1);
+    color: white;
+}

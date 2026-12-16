@@ -1,0 +1,212 @@
+<?php
+require_once 'config/conexion.php';
+
+// Consultamos las categorías disponibles en la BD
+$queryCat = $pdo->query("SELECT * FROM Categoria ORDER BY nombre ASC");
+$categorias = $queryCat->fetchAll();
+
+// Consultamos productos vinculados con su categoría
+$sql = "SELECT p.*, c.nombre AS categoria_nombre 
+        FROM Producto p 
+        LEFT JOIN Categoria c ON p.id_categoria = c.id_categoria
+        ORDER BY p.id_producto DESC";
+$queryProd = $pdo->query($sql);
+$productos = $queryProd->fetchAll();
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POWERFIT LR — Catálogo Oficial</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Botón WhatsApp flotante -->
+    <a href="https://wa.me/543804324283?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta" class="whatsapp-float" target="_blank">
+        <i class="bi bi-whatsapp"></i>
+    </a>
+
+    <!-- Navbar con Carrito -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-powerfit sticky-top">
+        <div class="container">
+            <a class="logo-power" href="#">POWER<span>FIT</span> <small class="text-secondary fs-6">LR</small></a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menuNav">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-2">
+                    <li class="nav-item"><a class="nav-link active" href="#inicio">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#catalogo">Catálogo</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#sucursales">Sucursales</a></li>
+                    
+                    <!-- Botón disparador del Carrito -->
+                    <li class="nav-item ms-lg-2">
+                        <button class="btn btn-outline-light btn-sm d-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#offcanvasCart">
+                            <i class="bi bi-cart3"></i> Mi Pedido 
+                            <span class="badge bg-danger" id="cart-count">0</span>
+                        </button>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="mis_pedidos.php" class="nav-link">Mis Pedidos</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="registro.php" class="nav-link">Registro</a>
+                    </li>
+
+                    <li class="nav-item ms-lg-2">
+                        <a href="login.php" class="btn btn-outline-danger btn-sm px-3">Admin</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Alerta de Pedido Exitoso -->
+    <?php if (isset($_GET['pedido']) && $_GET['pedido'] === 'exito'): ?>
+        <div class="alert alert-success alert-dismissible fade show rounded-0 mb-0 text-center fw-bold" role="alert">
+            ¡Pedido N° <?= htmlspecialchars($_GET['nro']) ?> registrado correctamente! El área de delivery preparará su paquete.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
+
+    <!-- Banner Principal -->
+    <header id="inicio" class="hero-powerfit text-center d-flex align-items-center py-5">
+        <div class="container">
+            <div class="badge-sucursales mb-3">
+                📍 LOCALES: ZONA SUR / ZONA OESTE (LA RIOJA)
+            </div>
+            <h1 class="fw-bold mb-2">POWERFIT NUTRITION</h1>
+            <p class="fs-5 text-danger fw-bold text-uppercase mb-3">Horario continuo hasta las 22:00 hs</p>
+            <p class="text-secondary col-lg-6 mx-auto mb-4 small">
+                Suplementación deportiva, indumentaria fitness y accesorios. Envíos y delivery en todo el radio urbano.
+            </p>
+            <a href="#catalogo" class="btn btn-powerfit px-4 py-2">EXPLORAR CATÁLOGO</a>
+        </div>
+    </header>
+
+    <!-- Catálogo de Productos con Filtros Dinámicos -->
+    <main id="catalogo" class="container py-5">
+        <div class="text-center mb-4">
+            <h2 class="display-5 fw-bold mb-1">CATÁLOGO DE DISPONIBILIDAD</h2>
+            <div class="text-secondary small">CONSULTÁ EN TIEMPO REAL EL STOCK DE NUESTRO LOCAL</div>
+        </div>
+
+        <!-- Botones de Filtrado por Categoría -->
+        <div class="d-flex justify-content-center flex-wrap gap-2 mb-5">
+            <button class="btn btn-danger btn-sm px-3 btn-filter fw-bold" onclick="filtrarCategoria('todas', this)">
+                TODOS
+            </button>
+            <?php foreach ($categorias as $cat): ?>
+                <button class="btn btn-outline-secondary btn-sm px-3 btn-filter fw-bold" onclick="filtrarCategoria('<?= $cat['id_categoria'] ?>', this)">
+                    <?= strtoupper(htmlspecialchars($cat['nombre'])) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- Grilla de Productos -->
+        <div class="row g-4" id="contenedor-productos">
+            <?php foreach ($productos as $prod): ?>
+                <div class="col-12 col-md-6 col-lg-3 producto-item" data-categoria="<?= $prod['id_categoria'] ?>">
+                    <div class="card h-100 card-product text-white">
+                        <div class="card-img-container d-flex align-items-center justify-content-center p-3" style="height: 220px; background-color: #111;">
+    <?php if (!empty($prod['imagen']) && file_exists('img/' . $prod['imagen'])): ?>
+        <img src="img/<?= htmlspecialchars($prod['imagen']) ?>" alt="<?= htmlspecialchars($prod['nombre']) ?>" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+    <?php else: ?>
+        <span class="text-secondary small fw-bold"><?= strtoupper(htmlspecialchars($prod['nombre'])) ?></span>
+    <?php endif; ?>
+</div>
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge bg-danger mb-2 align-self-start" style="font-size: 0.7rem;">
+                                <?= htmlspecialchars($prod['categoria_nombre'] ?? 'POWERFIT') ?>
+                            </span>
+                            <h5 class="card-title impact-title fs-4 mb-1"><?= htmlspecialchars($prod['nombre']) ?></h5>
+                            <p class="card-text text-secondary small flex-grow-1">
+                                <?= htmlspecialchars($prod['descripcion']) ?>
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center my-3">
+                                <span class="price-tag">$<?= number_format($prod['precio'], 0, ',', '.') ?></span>
+                                <?php if ($prod['stock'] > 0): ?>
+                                    <span class="badge bg-success">STOCK: <?= $prod['stock'] ?> u.</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary">SIN STOCK</span>
+                                <?php endif; ?>
+                            </div>
+                            <button class="btn btn-powerfit w-100" 
+                                    onclick="agregarAlCarrito(<?= $prod['id_producto'] ?>, '<?= htmlspecialchars($prod['nombre']) ?>', <?= $prod['precio'] ?>, <?= $prod['stock'] ?>)"
+                                    <?= $prod['stock'] == 0 ? 'disabled' : '' ?>>
+                                <?= $prod['stock'] > 0 ? 'AGREGAR AL PEDIDO' : 'AGOTADO' ?>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </main>
+
+    <!-- Panel Lateral: Mi Pedido (Offcanvas Bootstrap) -->
+    <div class="offcanvas offcanvas-end bg-dark text-white border-start border-secondary" tabindex="-1" id="offcanvasCart">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title impact-title fs-3">DETALLE DEL PEDIDO</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            
+            <!-- Listado dinámico de ítems -->
+            <div id="items-carrito" class="flex-grow-1">
+                <p class="text-secondary text-center my-4">Tu pedido está vacío.</p>
+            </div>
+
+            <!-- Total acumulado -->
+            <div class="border-top border-secondary pt-3 mt-auto">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="fs-5">TOTAL:</span>
+                    <span class="price-tag text-danger fs-2" id="cart-total">$0</span>
+                </div>
+
+                <!-- Formulario de entrega a domicilio -->
+                <form action="procesar_pedido.php" method="POST">
+                    <input type="hidden" name="datos_carrito" id="datos_carrito">
+                    
+                    <h6 class="text-uppercase text-secondary small mb-2">Datos de Entrega (Delivery)</h6>
+                    <div class="mb-2">
+                        <input type="text" name="nombre" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Nombre completo" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="tel" name="telefono" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Teléfono de contacto" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" name="direccion" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Dirección y Barrio (La Rioja)" required>
+                    </div>
+                    <div class="mb-3">
+                        <input type="email" name="email" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Correo electrónico (opcional)">
+                    </div>
+
+                    <button type="submit" class="btn btn-powerfit w-100 py-2" id="btn-confirmar-pedido" disabled>
+                        CONFIRMAR Y ENVIAR PEDIDO
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
+        <div class="container">
+            <p class="text-white mb-1">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
+            <p class="small mb-2">WhatsApp: 380-4324283 | La Rioja Capital</p>
+            <small class="text-secondary">&copy; 2026 Tesis UNLaR</small>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
