@@ -9,13 +9,13 @@ $cuentaCreada = false;
 $errorMsg = '';
 $emailRegistrado = '';
 
-function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string $enlace): array {
+function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string $enlace): bool {
     $phpmailer = __DIR__ . '/phpmailer/src/PHPMailer.php';
     $exception = __DIR__ . '/phpmailer/src/Exception.php';
     $smtp      = __DIR__ . '/phpmailer/src/SMTP.php';
 
     if (!file_exists($phpmailer) || !file_exists($exception) || !file_exists($smtp)) {
-        return [false, 'Faltan archivos en phpmailer/src/.'];
+        return false;
     }
 
     require_once $exception;
@@ -23,7 +23,7 @@ function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string 
     require_once $smtp;
 
     $remitente = 'eliaskaren212@gmail.com';
-    $claveApp  = '43415966';
+    $claveApp  = 'cwqbgqhelhflqonm';
 
     $mail = new PHPMailer(true);
     try {
@@ -65,9 +65,9 @@ function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string 
         $mail->AltBody = "¡Hola, {$nombre}! Activá tu cuenta en POWERFIT LR ingresando aquí: {$enlace}";
 
         $mail->send();
-        return [true, ''];
+        return true;
     } catch (Exception $e) {
-        return [false, $mail->ErrorInfo];
+        return false;
     }
 }
 
@@ -125,13 +125,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             $enlaceActivacion = "{$scheme}://{$host}{$dir}/verificar.php?token=" . urlencode($token);
 
-            [$enviado, $detalleSmtp] = enviarCorreoActivacionPowerfit($email, $nombre, $enlaceActivacion);
+            enviarCorreoActivacionPowerfit($email, $nombre, $enlaceActivacion);
             $cuentaCreada = true;
             $emailRegistrado = $email;
-
-            if (!$enviado) {
-                $errorMsg = 'Cuenta guardada, pero no se pudo enviar el correo: ' . $detalleSmtp;
-            }
         } catch (PDOException $e) {
             $errorMsg = 'Error al guardar en la base de datos: ' . $e->getMessage();
         }
@@ -172,7 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <?php if ($errorMsg !== ''): ?>
-                <div class="alert alert-warning text-dark small mb-3" role="alert">
+                <div class="alert alert-danger small mb-3" role="alert">
                     <?= htmlspecialchars($errorMsg) ?>
                 </div>
             <?php endif; ?>

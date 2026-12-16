@@ -25,7 +25,7 @@ $productos = $queryProd->fetchAll();
 <body>
 
     <!-- Botón WhatsApp flotante -->
-    <a href="https://wa.me/5493804434113?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta" class="whatsapp-float" target="_blank">
+    <a href="https://wa.me/5493804324283?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta" class="whatsapp-float" target="_blank">
         <i class="bi bi-whatsapp"></i>
     </a>
 
@@ -215,7 +215,7 @@ $productos = $queryProd->fetchAll();
     <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
         <div class="container">
             <p class="text-white mb-1">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
-            <p class="small mb-2">WhatsApp: +54 9 3804-434113 | La Rioja Capital</p>
+            <p class="small mb-2">WhatsApp: +54 9 3804 32-4283| La Rioja Capital</p>
             <small class="text-secondary">&copy; 2026 Tesis UNLaR</small>
         </div>
     </footer>

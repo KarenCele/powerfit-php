@@ -365,9 +365,8 @@ $enviosPendientes = $pdo->query(
                     <?php if (count($pedidos) > 0): ?>
                         <?php foreach ($pedidos as $ped): ?>
                             <?php
-                                $idPed        = (int) $ped['id_pedido'];
-                                $listaItems   = $detallesPorPedido[$idPed] ?? [];
-                                $detalleTexto = !empty($listaItems) ? implode(', ', $listaItems) : 'Detalle no registrado';
+                                $idPed      = (int) $ped['id_pedido'];
+                                $listaItems = $detallesPorPedido[$idPed] ?? [];
                             ?>
                             <tr>
                                 <td><strong>#<?= $idPed ?></strong></td>
@@ -377,7 +376,15 @@ $enviosPendientes = $pdo->query(
                                     <div><i class="bi bi-telephone text-secondary"></i> <?= htmlspecialchars((string) $ped['telefono']) ?></div>
                                     <div class="small text-secondary"><i class="bi bi-geo-alt"></i> <?= htmlspecialchars((string) $ped['direccion']) ?></div>
                                 </td>
-                                <td class="small text-warning fw-semibold"><?= htmlspecialchars($detalleTexto) ?></td>
+                                <td class="small text-warning fw-semibold">
+                                    <?php if (!empty($listaItems)): ?>
+                                        <?php foreach ($listaItems as $lineaItem): ?>
+                                            <div><?= htmlspecialchars($lineaItem) ?></div>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <span class="text-secondary fst-italic">Detalle no registrado</span>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="text-danger fw-bold fs-5">$<?= number_format((float) $ped['monto_total'], 0, ',', '.') ?></td>
                                 <td>
                                     <?php
