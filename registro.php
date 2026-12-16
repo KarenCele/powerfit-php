@@ -2,10 +2,74 @@
 session_start();
 require_once __DIR__ . '/config/conexion.php';
 
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
 $cuentaCreada = false;
 $errorMsg = '';
 $emailRegistrado = '';
-$enlaceActivacion = '';
+
+function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string $enlace): array {
+    $phpmailer = __DIR__ . '/phpmailer/src/PHPMailer.php';
+    $exception = __DIR__ . '/phpmailer/src/Exception.php';
+    $smtp      = __DIR__ . '/phpmailer/src/SMTP.php';
+
+    if (!file_exists($phpmailer) || !file_exists($exception) || !file_exists($smtp)) {
+        return [false, 'Faltan archivos en phpmailer/src/.'];
+    }
+
+    require_once $exception;
+    require_once $phpmailer;
+    require_once $smtp;
+
+    $remitente = 'eliaskaren212@gmail.com';
+    $claveApp  = '43415966';
+
+    $mail = new PHPMailer(true);
+    try {
+        $mail->isSMTP();
+        $mail->Host       = 'smtp.gmail.com';
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $remitente;
+        $mail->Password   = $claveApp;
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = 587;
+        $mail->CharSet    = 'UTF-8';
+
+        $mail->setFrom($remitente, 'POWERFIT LR');
+        $mail->addAddress($destino, $nombre);
+
+        $rutaLogo = __DIR__ . '/img/logopfjpeg.jpeg';
+        $imgHtml = '';
+        if (file_exists($rutaLogo)) {
+            $mail->addEmbeddedImage($rutaLogo, 'logo_pf', 'logopfjpeg.jpeg');
+            $imgHtml = "<img src='cid:logo_pf' alt='POWERFIT' style='width:86px;height:86px;border-radius:50%;object-fit:cover;margin-bottom:12px;'><br>";
+        }
+
+        $mail->isHTML(true);
+        $mail->Subject = 'Activá tu cuenta en POWERFIT LR';
+        $mail->Body = "
+            <div style='background:#0d0d0d;color:#ffffff;padding:28px;font-family:Arial,sans-serif;text-align:center;border-radius:8px;max-width:480px;margin:auto;'>
+                {$imgHtml}
+                <h2 style='color:#dc3545;margin:0 0 10px;letter-spacing:1px;'>POWERFIT</h2>
+                <p style='font-size:18px;font-weight:bold;margin:0 0 12px;'>¡Hola, " . htmlspecialchars($nombre) . "!</p>
+                <p style='color:#cccccc;font-size:14px;line-height:1.5;margin:0 0 22px;'>
+                    Gracias por registrarte. Para completar tu cuenta y poder realizar compras, confirmá tu correo tocando el botón:
+                </p>
+                <a href='" . htmlspecialchars($enlace) . "' style='display:inline-block;background:#dc3545;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:6px;'>
+                    ACTIVAR MI CUENTA
+                </a>
+                <p style='color:#999999;font-size:11px;margin-top:20px;'>O copiá este enlace en tu navegador:<br><span style='color:#6ea8fe;word-break:break-all;'>" . htmlspecialchars($enlace) . "</span></p>
+            </div>
+        ";
+        $mail->AltBody = "¡Hola, {$nombre}! Activá tu cuenta en POWERFIT LR ingresando aquí: {$enlace}";
+
+        $mail->send();
+        return [true, ''];
+    } catch (Exception $e) {
+        return [false, $mail->ErrorInfo];
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nombre    = trim($_POST['nombre'] ?? '');
@@ -61,8 +125,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             $enlaceActivacion = "{$scheme}://{$host}{$dir}/verificar.php?token=" . urlencode($token);
 
+            [$enviado, $detalleSmtp] = enviarCorreoActivacionPowerfit($email, $nombre, $enlaceActivacion);
             $cuentaCreada = true;
             $emailRegistrado = $email;
+
+            if (!$enviado) {
+                $errorMsg = 'Cuenta guardada, pero no se pudo enviar el correo: ' . $detalleSmtp;
+            }
         } catch (PDOException $e) {
             $errorMsg = 'Error al guardar en la base de datos: ' . $e->getMessage();
         }
@@ -92,14 +161,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="alert alert-success text-center mb-4" role="alert">
                     <div class="fw-bold fs-6 mb-1">¡Cuenta creada con éxito!</div>
                     <div class="small mb-2">
-                        Registro guardado para <strong><?= htmlspecialchars($emailRegistrado) ?></strong>.<br>
-                        Confirmá tu cuenta antes de comprar.
+                        Te enviamos un correo a <strong><?= htmlspecialchars($emailRegistrado) ?></strong>.<br>
+                        Revisá tu bandeja y confirmá tu cuenta antes de comprar.
                     </div>
-                    <?php if ($enlaceActivacion !== ''): ?>
-                        <a href="<?= htmlspecialchars($enlaceActivacion) ?>" class="btn btn-dark btn-sm fw-bold mt-1">
-                            Activar cuenta ahora
-                        </a>
-                    <?php endif; ?>
+                    <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-light btn-sm fw-bold mt-1">
+                        Abrir mi Gmail
+                    </a>
                 </div>
             <?php endif; ?>
 
