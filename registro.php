@@ -6,6 +6,7 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
 $cuentaCreada = false;
+$correoEnviado = false;
 $errorMsg = '';
 $emailRegistrado = '';
 
@@ -15,6 +16,7 @@ function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string 
     $smtp      = __DIR__ . '/phpmailer/src/SMTP.php';
 
     if (!file_exists($phpmailer) || !file_exists($exception) || !file_exists($smtp)) {
+        error_log('PHPMailer: faltan archivos en phpmailer/src');
         return false;
     }
 
@@ -22,18 +24,23 @@ function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string 
     require_once $phpmailer;
     require_once $smtp;
 
-    $remitente = 'eliaskaren212@gmail.com';
-    $claveApp  = 'cwqbgqhelhflqonm';
+    $remitente = defined('SMTP_USER') ? SMTP_USER : (getenv('SMTP_USER') ?: 'eliaskaren212@gmail.com');
+    $claveApp  = defined('SMTP_PASS') ? SMTP_PASS : (getenv('SMTP_PASS') ?: '');
+
+    if ($claveApp === '') {
+        error_log('PHPMailer: falta SMTP_PASS en config.local.php o entorno');
+        return false;
+    }
 
     $mail = new PHPMailer(true);
     try {
         $mail->isSMTP();
-        $mail->Host       = 'smtp.gmail.com';
+        $mail->Host       = defined('SMTP_HOST') ? SMTP_HOST : (getenv('SMTP_HOST') ?: 'smtp.gmail.com');
         $mail->SMTPAuth   = true;
         $mail->Username   = $remitente;
         $mail->Password   = $claveApp;
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->Port       = 587;
+        $mail->Port       = defined('SMTP_PORT') ? (int) SMTP_PORT : (int) (getenv('SMTP_PORT') ?: 587);
         $mail->CharSet    = 'UTF-8';
 
         $mail->setFrom($remitente, 'POWERFIT LR');
@@ -67,6 +74,7 @@ function enviarCorreoActivacionPowerfit(string $destino, string $nombre, string 
         $mail->send();
         return true;
     } catch (Exception $e) {
+        error_log('PHPMailer error: ' . $mail->ErrorInfo);
         return false;
     }
 }
@@ -114,22 +122,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $token = bin2hex(random_bytes(16));
-            $_SESSION['tokens_verificacion'][$token] = [
-                'id_cliente' => $idCliente,
-                'nombre'     => $nombre,
-                'email'      => $email,
-            ];
+            $expira = (new DateTime('+24 hours'))->format('Y-m-d H:i:s');
+            $stmtToken = $pdo->prepare(
+                'UPDATE cliente
+                 SET token_verificacion = :token, token_expira = :expira, verificado = 0
+                 WHERE id_cliente = :id'
+            );
+            $stmtToken->execute([
+                'token'  => $token,
+                'expira' => $expira,
+                'id'     => $idCliente,
+            ]);
 
-            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-            $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+            $scheme = $isHttps ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
             $dir = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
             $enlaceActivacion = "{$scheme}://{$host}{$dir}/verificar.php?token=" . urlencode($token);
 
-            enviarCorreoActivacionPowerfit($email, $nombre, $enlaceActivacion);
+            $correoEnviado = enviarCorreoActivacionPowerfit($email, $nombre, $enlaceActivacion);
             $cuentaCreada = true;
             $emailRegistrado = $email;
         } catch (PDOException $e) {
-            $errorMsg = 'Error al guardar en la base de datos: ' . $e->getMessage();
+            error_log('Error registro cliente: ' . $e->getMessage());
+            $errorMsg = 'No pudimos completar el registro en este momento. Intentá nuevamente.';
         }
     }
 }
@@ -154,12 +171,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <?php if ($cuentaCreada): ?>
-                <div class="alert alert-success text-center mb-4" role="alert">
+                <div class="alert <?= $correoEnviado ? 'alert-success' : 'alert-warning text-dark' ?> text-center mb-4" role="alert">
                     <div class="fw-bold fs-6 mb-1">¡Cuenta creada con éxito!</div>
-                    <div class="small mb-2">
-                        Te enviamos un correo a <strong><?= htmlspecialchars($emailRegistrado) ?></strong>.<br>
-                        Revisá tu bandeja y confirmá tu cuenta antes de comprar.
-                    </div>
+                    <?php if ($correoEnviado): ?>
+                        <div class="small mb-2">
+                            Te enviamos un correo a <strong><?= htmlspecialchars($emailRegistrado) ?></strong>.<br>
+                            Revisá tu bandeja (y spam) y confirmá tu cuenta antes de comprar.
+                        </div>
+                    <?php else: ?>
+                        <div class="small mb-2">
+                            Guardamos tus datos, pero no pudimos enviar el correo a <strong><?= htmlspecialchars($emailRegistrado) ?></strong> en este momento.<br>
+                            Revisá la configuración SMTP o consultá con el local.
+                        </div>
+                    <?php endif; ?>
                     <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer"
                        class="btn btn-light btn-sm fw-bold mt-1">
                         Abrir mi Gmail

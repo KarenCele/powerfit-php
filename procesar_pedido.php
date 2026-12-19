@@ -25,7 +25,12 @@ if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     die('Ingresá un correo electrónico válido para confirmar el pedido.');
 }
 
-$stmtCliente = $pdo->prepare('SELECT id_cliente, nombre, telefono, direccion, email FROM cliente WHERE LOWER(email) = LOWER(:email) LIMIT 1');
+$stmtCliente = $pdo->prepare(
+    'SELECT id_cliente, nombre, telefono, direccion, email
+     FROM cliente
+     WHERE LOWER(email) = LOWER(:email)
+     LIMIT 1'
+);
 $stmtCliente->execute(['email' => $email]);
 $cliente = $stmtCliente->fetch();
 
@@ -49,7 +54,7 @@ if (!$cliente):
             <div class="alert alert-warning text-dark fw-medium mb-4" role="alert">
                 ¡Atención! Para realizar una compra tenés que tener una cuenta registrada.
                 <div class="mt-2 small">
-                    El correo <strong><?= htmlspecialchars($email) ?></strong> no figura registrado en nuestra tienda.
+                    El correo <strong><?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?></strong> no figura registrado en nuestra tienda.
                 </div>
             </div>
             <a href="registro.php?email=<?= urlencode($email) ?>&nombre=<?= urlencode($nombre) ?>&telefono=<?= urlencode($telefono) ?>&direccion=<?= urlencode($direccion) ?>"
@@ -78,7 +83,12 @@ try {
     $montoTotal = 0.0;
     $productosValidados = [];
 
-    $stmtProd = $pdo->prepare('SELECT id_producto, nombre, precio, stock FROM producto WHERE id_producto = :id FOR UPDATE');
+    $stmtProd = $pdo->prepare(
+        'SELECT id_producto, nombre, precio, stock
+         FROM producto
+         WHERE id_producto = :id
+         FOR UPDATE'
+    );
 
     foreach ($items as $item) {
         $idProd   = (int) ($item['id_producto'] ?? $item['id'] ?? 0);
@@ -96,7 +106,7 @@ try {
 
         $stockActual = (int) $prod['stock'];
         if ($stockActual < $cantidad) {
-            throw new RuntimeException("Stock insuficiente para " . $prod['nombre'] . ".");
+            throw new RuntimeException('Stock insuficiente para ' . $prod['nombre'] . '.');
         }
 
         $precioUnitario = (float) $prod['precio'];
@@ -130,9 +140,10 @@ try {
         ]);
     }
 
+    // Nace pendiente de pago y sin descontar stock definitivo (estilo Mercado Libre).
     $stmtPedido = $pdo->prepare(
-        'INSERT INTO pedido (id_cliente, fecha, monto_total, estado_delivery)
-         VALUES (:id_cliente, NOW(), :monto_total, :estado_delivery)'
+        'INSERT INTO pedido (id_cliente, fecha, monto_total, estado_delivery, stock_descontado)
+         VALUES (:id_cliente, NOW(), :monto_total, :estado_delivery, 0)'
     );
     $stmtPedido->execute([
         'id_cliente'      => $idCliente,
@@ -146,19 +157,12 @@ try {
         'INSERT INTO detallepedido (id_pedido, id_producto, cantidad)
          VALUES (:id_pedido, :id_producto, :cantidad)'
     );
-    $stmtStock = $pdo->prepare(
-        'UPDATE producto SET stock = stock - :cantidad WHERE id_producto = :id_producto'
-    );
 
     foreach ($productosValidados as $pv) {
         $stmtDetalle->execute([
             'id_pedido'   => $idPedido,
             'id_producto' => $pv['id_producto'],
             'cantidad'    => $pv['cantidad'],
-        ]);
-        $stmtStock->execute([
-            'cantidad'    => $pv['cantidad'],
-            'id_producto' => $pv['id_producto'],
         ]);
     }
 
@@ -170,5 +174,6 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    die('No se pudo registrar el pedido: ' . htmlspecialchars($e->getMessage()));
+    error_log('Error procesar_pedido: ' . $e->getMessage());
+    die('No se pudo registrar el pedido: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
 }

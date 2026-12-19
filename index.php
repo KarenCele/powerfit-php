@@ -25,7 +25,11 @@ $productos = $queryProd->fetchAll();
 <body>
 
     <!-- Botón WhatsApp flotante -->
-    <a href="https://wa.me/5493804324283?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta" class="whatsapp-float" target="_blank">
+    <a href="https://wa.me/5493804324283?text=Hola%20POWERFIT!%20Quiero%20hacer%20una%20consulta"
+       class="whatsapp-float"
+       target="_blank"
+       rel="noopener noreferrer"
+       aria-label="Consultar por WhatsApp">
         <i class="bi bi-whatsapp"></i>
     </a>
 
@@ -71,7 +75,7 @@ $productos = $queryProd->fetchAll();
     <!-- Alerta de Pedido Exitoso -->
     <?php if (isset($_GET['pedido']) && $_GET['pedido'] === 'exito'): ?>
         <div class="alert alert-success alert-dismissible fade show rounded-0 mb-0 text-center fw-bold" role="alert">
-            ¡Pedido N° <?= htmlspecialchars($_GET['nro']) ?> registrado correctamente! El área de delivery preparará su paquete.
+            ¡Pedido N° <?= htmlspecialchars($_GET['nro'] ?? '') ?> registrado correctamente! El área de delivery preparará su paquete.
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
@@ -82,7 +86,7 @@ $productos = $queryProd->fetchAll();
             <img src="img/logopfjpeg.jpeg" alt="POWERFIT" style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover;" class="mb-3 border border-danger shadow">
             <div class="mb-3">
                 <span class="badge bg-dark border border-secondary text-light px-3 py-2 rounded-pill">
-                    📍 LOCALES: ZONA SUR (LA RIOJA)
+                    📍 ZONA SUR — CALLE 8 DE DICIEMBRE ESQ. C. BARCELONA (LA RIOJA)
                 </span>
             </div>
             <h1 class="fw-bold mb-2">POWERFIT NUTRITION</h1>
@@ -101,13 +105,25 @@ $productos = $queryProd->fetchAll();
             <div class="text-secondary small">CONSULTÁ EN TIEMPO REAL EL STOCK DE NUESTRO LOCAL</div>
         </div>
 
+        <!-- Buscador rápido -->
+        <div class="row justify-content-center mb-3">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-dark text-secondary border-secondary">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="buscador-productos" class="form-control bg-dark text-white border-secondary" placeholder="Buscar proteína, creatina, shaker...">
+                </div>
+            </div>
+        </div>
+
         <!-- Botones de Filtrado por Categoría -->
         <div class="d-flex justify-content-center flex-wrap gap-2 mb-5">
             <button class="btn btn-danger btn-sm px-3 btn-filter fw-bold" onclick="filtrarCategoria('todas', this)">
                 TODOS
             </button>
             <?php foreach ($categorias as $cat): ?>
-                <button class="btn btn-outline-secondary btn-sm px-3 btn-filter fw-bold" onclick="filtrarCategoria('<?= $cat['id_categoria'] ?>', this)">
+                <button class="btn btn-outline-secondary btn-sm px-3 btn-filter fw-bold" onclick="filtrarCategoria('<?= (int)$cat['id_categoria'] ?>', this)">
                     <?= strtoupper(htmlspecialchars($cat['nombre'])) ?>
                 </button>
             <?php endforeach; ?>
@@ -116,35 +132,49 @@ $productos = $queryProd->fetchAll();
         <!-- Grilla de Productos -->
         <div class="row g-4" id="contenedor-productos">
             <?php foreach ($productos as $prod): ?>
-                <div class="col-12 col-md-6 col-lg-3 producto-item" data-categoria="<?= $prod['id_categoria'] ?>">
+                <?php
+                    $stock = (int)$prod['stock'];
+                    $nombreSeguro = htmlspecialchars($prod['nombre'], ENT_QUOTES, 'UTF-8');
+                    $descSegura = htmlspecialchars($prod['descripcion'] ?? '', ENT_QUOTES, 'UTF-8');
+                    $catNombre = htmlspecialchars($prod['categoria_nombre'] ?? 'POWERFIT', ENT_QUOTES, 'UTF-8');
+                    $nombreJs = htmlspecialchars(json_encode($prod['nombre'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                ?>
+                <div class="col-12 col-md-6 col-lg-3 producto-item"
+                     data-categoria="<?= (int)$prod['id_categoria'] ?>"
+                     data-nombre="<?= strtolower($nombreSeguro . ' ' . $descSegura . ' ' . $catNombre) ?>">
                     <div class="card h-100 card-product text-white">
                         <div class="card-img-container d-flex align-items-center justify-content-center p-3" style="height: 220px; background-color: #111;">
                             <?php if (!empty($prod['imagen']) && file_exists('img/' . $prod['imagen'])): ?>
-                                <img src="img/<?= htmlspecialchars($prod['imagen']) ?>" alt="<?= htmlspecialchars($prod['nombre']) ?>" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                                <img src="img/<?= htmlspecialchars($prod['imagen']) ?>" alt="<?= $nombreSeguro ?>" style="max-height: 100%; max-width: 100%; object-fit: contain;">
                             <?php else: ?>
-                                <span class="text-secondary small fw-bold"><?= strtoupper(htmlspecialchars($prod['nombre'])) ?></span>
+                                <span class="text-secondary small fw-bold"><?= strtoupper($nombreSeguro) ?></span>
                             <?php endif; ?>
                         </div>
                         <div class="card-body d-flex flex-column">
-                            <span class="badge bg-danger mb-2 align-self-start" style="font-size: 0.7rem;">
-                                <?= htmlspecialchars($prod['categoria_nombre'] ?? 'POWERFIT') ?>
-                            </span>
-                            <h5 class="card-title impact-title fs-4 mb-1"><?= htmlspecialchars($prod['nombre']) ?></h5>
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <span class="badge bg-danger" style="font-size: 0.7rem;">
+                                    <?= $catNombre ?>
+                                </span>
+                                <?php if ($stock > 0 && $stock <= 3): ?>
+                                    <span class="badge bg-warning text-dark" style="font-size: 0.7rem;">¡ÚLTIMAS!</span>
+                                <?php endif; ?>
+                            </div>
+                            <h5 class="card-title impact-title fs-4 mb-1"><?= $nombreSeguro ?></h5>
                             <p class="card-text text-secondary small flex-grow-1">
-                                <?= htmlspecialchars($prod['descripcion']) ?>
+                                <?= $descSegura ?>
                             </p>
                             <div class="d-flex justify-content-between align-items-center my-3">
-                                <span class="price-tag">$<?= number_format($prod['precio'], 0, ',', '.') ?></span>
-                                <?php if ($prod['stock'] > 0): ?>
-                                    <span class="badge bg-success">STOCK: <?= $prod['stock'] ?> u.</span>
+                                <span class="price-tag">$<?= number_format((float)$prod['precio'], 0, ',', '.') ?></span>
+                                <?php if ($stock > 0): ?>
+                                    <span class="badge bg-success">STOCK: <?= $stock ?> u.</span>
                                 <?php else: ?>
                                     <span class="badge bg-secondary">SIN STOCK</span>
                                 <?php endif; ?>
                             </div>
                             <button class="btn btn-powerfit w-100"
-                                    onclick="agregarAlCarrito(<?= $prod['id_producto'] ?>, '<?= htmlspecialchars($prod['nombre']) ?>', <?= $prod['precio'] ?>, <?= $prod['stock'] ?>)"
-                                    <?= $prod['stock'] == 0 ? 'disabled' : '' ?>>
-                                <?= $prod['stock'] > 0 ? 'AGREGAR AL PEDIDO' : 'AGOTADO' ?>
+                                    onclick="agregarAlCarrito(<?= (int)$prod['id_producto'] ?>, <?= $nombreJs ?>, <?= (float)$prod['precio'] ?>, <?= $stock ?>)"
+                                    <?= $stock === 0 ? 'disabled' : '' ?>>
+                                <?= $stock > 0 ? 'AGREGAR AL PEDIDO' : 'AGOTADO' ?>
                             </button>
                         </div>
                     </div>
@@ -214,14 +244,27 @@ $productos = $queryProd->fetchAll();
     <!-- Footer -->
     <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
         <div class="container">
-            <p class="text-white mb-1">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
-            <p class="small mb-2">WhatsApp: +54 9 3804 32-4283| La Rioja Capital</p>
-            <small class="text-secondary">&copy; 2026 Tesis UNLaR</small>
+            <p class="text-white mb-1 fw-bold">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
+            <p class="small mb-1">Calle 8 de Diciembre esq. C. Barcelona · Zona Sur, La Rioja Capital</p>
+            <p class="small mb-2">Horario continuo hasta las 22:00 hs · WhatsApp: +54 9 3804 32-4283</p>
+            <small class="text-secondary">&copy; 2026 PowerFit Nutrition — Tesis UNLaR</small>
         </div>
     </footer>
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const buscador = document.getElementById('buscador-productos');
+        if (buscador) {
+            buscador.addEventListener('input', function () {
+                const texto = this.value.trim().toLowerCase();
+                document.querySelectorAll('.producto-item').forEach(item => {
+                    const coincide = !texto || (item.dataset.nombre || '').includes(texto);
+                    item.style.display = coincide ? '' : 'none';
+                });
+            });
+        }
+    </script>
     <script src="js/app.js"></script>
 </body>
 </html>
