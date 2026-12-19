@@ -6,6 +6,7 @@ if (!isset($_SESSION['admin_powerfit'])) {
 }
 
 require_once __DIR__ . '/config/conexion.php';
+require_once __DIR__ . '/config/stock_pedidos.php';
 
 $msg = '';
 $error = '';
@@ -96,45 +97,27 @@ if (isset($_POST['eliminar_producto'])) {
     }
 }
 
-// 3. Actualizar estado de envío y reponer stock si pasa a Cancelado
+// 3. Actualizar estado de envío y sincronizar stock (descuenta al pagar/confirmar, devuelve al cancelar)
 if (isset($_POST['cambiar_estado'])) {
     $idPedido    = intval($_POST['id_pedido'] ?? 0);
     $nuevoEstado = trim($_POST['estado_delivery'] ?? 'Pendiente');
 
     try {
-        $pdo->beginTransaction();
-
-        $stmtActual = $pdo->prepare("SELECT estado_delivery FROM pedido WHERE id_pedido = ? FOR UPDATE");
+        $stmtActual = $pdo->prepare("SELECT estado_delivery FROM pedido WHERE id_pedido = ? LIMIT 1");
         $stmtActual->execute([$idPedido]);
         $pedidoActual = $stmtActual->fetch();
 
-        if ($pedidoActual) {
-            $estadoAnterior = (string) ($pedidoActual['estado_delivery'] ?? '');
-
+        if (!$pedidoActual) {
+            $error = "No se encontró el pedido #$idPedido.";
+        } else {
             $stmtEstado = $pdo->prepare("UPDATE pedido SET estado_delivery = ? WHERE id_pedido = ?");
             $stmtEstado->execute([$nuevoEstado, $idPedido]);
 
-            if ($nuevoEstado === 'Cancelado' && $estadoAnterior !== 'Cancelado') {
-                $stmtItems = $pdo->prepare("SELECT id_producto, cantidad FROM detallepedido WHERE id_pedido = ?");
-                $stmtItems->execute([$idPedido]);
-                $itemsPedido = $stmtItems->fetchAll();
+            sincronizarStockPedido($pdo, $idPedido, $nuevoEstado);
 
-                $stmtStock = $pdo->prepare("UPDATE producto SET stock = stock + ? WHERE id_producto = ?");
-                foreach ($itemsPedido as $item) {
-                    $stmtStock->execute([intval($item['cantidad']), intval($item['id_producto'])]);
-                }
-            }
-
-            $pdo->commit();
-            $msg = "Estado del pedido #$idPedido actualizado a '" . htmlspecialchars($nuevoEstado) . "'.";
-        } else {
-            $pdo->rollBack();
-            $error = "No se encontró el pedido #$idPedido.";
+            $msg = "Estado del pedido #$idPedido actualizado a '" . htmlspecialchars($nuevoEstado, ENT_QUOTES, 'UTF-8') . "'.";
         }
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
         $error = "Error al actualizar el estado: " . $e->getMessage();
     }
 }
@@ -176,7 +159,7 @@ $totalRecaudado = $pdo->query(
 )->fetchColumn();
 $pedidosTotales = count($pedidos);
 $enviosPendientes = $pdo->query(
-    "SELECT COUNT(*) FROM pedido WHERE estado_delivery IN ('Pendiente', 'En Preparación', 'En Camino')"
+    "SELECT COUNT(*) FROM pedido WHERE estado_delivery IN ('Pendiente', 'Pagado', 'En Preparación', 'En Camino')"
 )->fetchColumn();
 ?>
 <!DOCTYPE html>
@@ -391,6 +374,7 @@ $enviosPendientes = $pdo->query(
                                         $estadoActual = (string) $ped['estado_delivery'];
                                         $badgeColor = match($estadoActual) {
                                             'Pendiente' => 'bg-warning text-dark',
+                                            'Pagado' => 'bg-success text-light',
                                             'En Preparación' => 'bg-info text-dark',
                                             'En Camino' => 'bg-primary',
                                             'Entregado' => 'bg-success',
@@ -403,8 +387,9 @@ $enviosPendientes = $pdo->query(
                                 <td>
                                     <form method="POST" class="d-flex gap-1">
                                         <input type="hidden" name="id_pedido" value="<?= $idPed ?>">
-                                        <select name="estado_delivery" class="form-select form-select-sm bg-black text-white border-secondary" style="width: 130px;">
+                                        <select name="estado_delivery" class="form-select form-select-sm bg-black text-white border-secondary" style="width: 140px;">
                                             <option value="Pendiente" <?= $estadoActual === 'Pendiente' ? 'selected' : '' ?>>Pendiente</option>
+                                            <option value="Pagado" <?= $estadoActual === 'Pagado' ? 'selected' : '' ?>>Pagado</option>
                                             <option value="En Preparación" <?= $estadoActual === 'En Preparación' ? 'selected' : '' ?>>En Preparación</option>
                                             <option value="En Camino" <?= $estadoActual === 'En Camino' ? 'selected' : '' ?>>En Camino</option>
                                             <option value="Entregado" <?= $estadoActual === 'Entregado' ? 'selected' : '' ?>>Entregado</option>
