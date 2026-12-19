@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 22-09-2026 a las 05:49:34
--- Versión del servidor: 10.4.32-MariaDB
--- Versión de PHP: 8.2.12
+-- Tiempo de generación: 19-12-2026 a las 03:27:41
+-- Versión del servidor: 10.11.19-MariaDB
+-- Versión de PHP: 8.3.37
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -52,16 +52,11 @@ CREATE TABLE `cliente` (
   `nombre` varchar(120) NOT NULL,
   `telefono` varchar(30) NOT NULL,
   `direccion` varchar(200) NOT NULL,
-  `email` varchar(120) DEFAULT NULL
+  `email` varchar(120) DEFAULT NULL,
+  `verificado` tinyint(1) NOT NULL DEFAULT 0,
+  `token_verificacion` varchar(64) DEFAULT NULL,
+  `token_expira` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `cliente`
---
-
-INSERT INTO `cliente` (`id_cliente`, `nombre`, `telefono`, `direccion`, `email`) VALUES
-(1, 'karen', '03804341113', '576 santa fe', 'elsikaren1506@gmail.com'),
-(2, 'karen', '03804341113', '576 santa fe', 'eliasceleste151515@gmail.com');
 
 -- --------------------------------------------------------
 
@@ -77,15 +72,6 @@ CREATE TABLE `detallepedido` (
   `precio_unitario` decimal(10,2) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `detallepedido`
---
-
-INSERT INTO `detallepedido` (`id_detalle`, `id_pedido`, `id_producto`, `cantidad`, `precio_unitario`) VALUES
-(1, 1, 4, 1, 6500.00),
-(2, 1, 2, 1, 28000.00),
-(3, 2, 4, 1, 6500.00);
-
 -- --------------------------------------------------------
 
 --
@@ -97,16 +83,9 @@ CREATE TABLE `pedido` (
   `fecha` datetime DEFAULT current_timestamp(),
   `monto_total` decimal(10,2) NOT NULL,
   `estado_delivery` varchar(50) DEFAULT 'Pendiente',
-  `id_cliente` int(11) NOT NULL
+  `id_cliente` int(11) NOT NULL,
+  `stock_descontado` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `pedido`
---
-
-INSERT INTO `pedido` (`id_pedido`, `fecha`, `monto_total`, `estado_delivery`, `id_cliente`) VALUES
-(1, '2026-09-05 20:32:08', 34500.00, 'Pendiente', 1),
-(2, '2026-09-06 23:46:04', 6500.00, 'En Camino', 2);
 
 -- --------------------------------------------------------
 
@@ -129,10 +108,10 @@ CREATE TABLE `producto` (
 --
 
 INSERT INTO `producto` (`id_producto`, `nombre`, `descripcion`, `precio`, `stock`, `imagen`, `id_categoria`) VALUES
-(1, 'Platinum Whey Protein 3kg', 'Proteína concentrada para recuperación muscular.', 32000.00, 15, 'starprotein-3Kg-Chocolate.webp', 1),
-(2, 'Creatina Monohidratada Star 300g', 'Aumento de fuerza y potencia muscular.', 28000.00, 7, 'CreatineM-300g.webp', 1),
+(1, 'Platinum Whey Protein 3kg', 'Proteína concentrada para recuperación muscular.', 32000.00, 13, 'starprotein-3Kg-Chocolate.webp', 1),
+(2, 'Creatina Monohidratada Star 300g', 'Aumento de fuerza y potencia muscular.', 28000.00, 4, 'CreatineM-300g.webp', 1),
 (3, 'Remera Conquer Argentina', 'Algodón pesado deportivo de alta resistencia.', 18500.00, 10, 'remera conor.jpeg', 2),
-(4, 'Shaker Superhéroes 700ml', 'Vaso mezclador con rejilla antidumping.', 6500.00, 18, 'shaker.jpeg', 3),
+(4, 'Shaker Superhéroes 700ml', 'Vaso mezclador con rejilla antidumping.', 6500.00, 17, 'shaker.jpeg', 3),
 (5, 'Glutamina Star Nutrition 300g', '', 24000.00, 10, 'L-glutamine-300g.webp', 1),
 (6, 'Glutamina Xtrenght 300g', '', 26000.00, 10, 'xtrenght-glutamine-300-g.webp', 1);
 
@@ -215,19 +194,19 @@ ALTER TABLE `categoria`
 -- AUTO_INCREMENT de la tabla `cliente`
 --
 ALTER TABLE `cliente`
-  MODIFY `id_cliente` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_cliente` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `detallepedido`
 --
 ALTER TABLE `detallepedido`
-  MODIFY `id_detalle` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id_detalle` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT de la tabla `pedido`
 --
 ALTER TABLE `pedido`
-  MODIFY `id_pedido` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_pedido` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT de la tabla `producto`
