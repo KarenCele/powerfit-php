@@ -1,12 +1,12 @@
 <?php
 require_once 'config/conexion.php';
 
-$queryCat = $pdo->query("SELECT * FROM Categoria ORDER BY nombre ASC");
+$queryCat = $pdo->query("SELECT * FROM categoria ORDER BY nombre ASC");
 $categorias = $queryCat->fetchAll();
 
 $sql = "SELECT p.*, c.nombre AS categoria_nombre 
-        FROM Producto p 
-        LEFT JOIN Categoria c ON p.id_categoria = c.id_categoria
+        FROM producto p 
+        LEFT JOIN categoria c ON p.id_categoria = c.id_categoria
         ORDER BY p.id_producto DESC";
 $queryProd = $pdo->query($sql);
 $productos = $queryProd->fetchAll();
@@ -20,7 +20,7 @@ $productos = $queryProd->fetchAll();
     <link rel="icon" type="image/jpeg" href="img/logopfjpeg.jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 
@@ -247,7 +247,7 @@ $productos = $queryProd->fetchAll();
             <p class="text-white mb-1 fw-bold">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
             <p class="small mb-1">Calle 8 de Diciembre esq. C. Barcelona · Zona Sur, La Rioja Capital</p>
             <p class="small mb-2">Horario continuo hasta las 22:00 hs · WhatsApp: +54 9 3804 32-4283</p>
-            <small class="text-secondary">&copy; 2026 PowerFit Nutrition — Tesis UNLaR</small>
+            <small class="text-secondary">&copy; 2026 PowerFit Nutrition — Todos los derechos reservados</small>
         </div>
     </footer>
 
