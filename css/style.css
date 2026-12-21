@@ -126,14 +126,20 @@ h1, h2, h3, .impact-title {
     color: white;
 }
 
-/* Ajustes para celulares */
 @media (max-width: 767.98px) {
     body {
-        padding-bottom: 84px;
+        padding-bottom: 96px;
     }
 
     .navbar-powerfit {
         padding: 8px 0;
+    }
+
+    .navbar-collapse .nav-link,
+    .navbar-collapse .btn {
+        margin-top: 6px;
+        width: 100%;
+        max-width: 280px;
     }
 
     .logo-power {
@@ -143,8 +149,8 @@ h1, h2, h3, .impact-title {
 
     .hero-powerfit {
         min-height: auto;
-        padding-top: 2.25rem !important;
-        padding-bottom: 2.25rem !important;
+        padding-top: 2rem !important;
+        padding-bottom: 2rem !important;
     }
 
     .hero-powerfit h1 {
@@ -152,10 +158,18 @@ h1, h2, h3, .impact-title {
         line-height: 0.98;
     }
 
+    .badge-sucursales,
     .hero-powerfit .badge {
         white-space: normal;
         line-height: 1.35;
         max-width: 100%;
+        border-radius: 16px;
+        padding: 8px 14px;
+        text-align: center;
+    }
+
+    .card-product .card-body {
+        padding-bottom: 4.5rem;
     }
 
     .price-tag {
@@ -167,10 +181,11 @@ h1, h2, h3, .impact-title {
     }
 
     .whatsapp-float {
-        width: 52px;
-        height: 52px;
-        font-size: 26px;
-        bottom: 16px;
-        right: 16px;
+        width: 48px;
+        height: 48px;
+        font-size: 24px;
+        bottom: 14px;
+        right: 14px;
+        z-index: 1040;
     }
 }
