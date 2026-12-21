@@ -1,18 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Montserrat:wght@400;600;800&display=swap');
 
+html, body {
+    overflow-x: hidden;
+}
+
 body {
     background-color: #080808;
     color: #ffffff;
     font-family: 'Montserrat', sans-serif;
 }
 
-
 h1, h2, h3, .impact-title {
     font-family: 'Teko', sans-serif;
     text-transform: uppercase;
     letter-spacing: 1.5px;
 }
-
 
 .navbar-powerfit {
     background-color: #000000;
@@ -54,7 +56,6 @@ h1, h2, h3, .impact-title {
     border-radius: 50px;
     display: inline-block;
 }
-
 
 .card-product {
     background: #111111;
@@ -101,7 +102,6 @@ h1, h2, h3, .impact-title {
     color: #ffffff;
 }
 
-
 .whatsapp-float {
     position: fixed;
     bottom: 25px;
@@ -124,4 +124,53 @@ h1, h2, h3, .impact-title {
 .whatsapp-float:hover {
     transform: scale(1.1);
     color: white;
+}
+
+/* Ajustes para celulares */
+@media (max-width: 767.98px) {
+    body {
+        padding-bottom: 84px;
+    }
+
+    .navbar-powerfit {
+        padding: 8px 0;
+    }
+
+    .logo-power {
+        font-size: 1.65rem;
+        letter-spacing: 1px;
+    }
+
+    .hero-powerfit {
+        min-height: auto;
+        padding-top: 2.25rem !important;
+        padding-bottom: 2.25rem !important;
+    }
+
+    .hero-powerfit h1 {
+        font-size: 2.55rem;
+        line-height: 0.98;
+    }
+
+    .hero-powerfit .badge {
+        white-space: normal;
+        line-height: 1.35;
+        max-width: 100%;
+    }
+
+    .price-tag {
+        font-size: 1.65rem;
+    }
+
+    .btn-powerfit {
+        font-size: 1.15rem;
+    }
+
+    .whatsapp-float {
+        width: 52px;
+        height: 52px;
+        font-size: 26px;
+        bottom: 16px;
+        right: 16px;
+    }
 }
