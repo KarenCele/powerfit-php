@@ -86,11 +86,11 @@ $productos = $queryProd->fetchAll();
             <img src="img/logopfjpeg.jpeg" alt="POWERFIT" style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover;" class="mb-3 border border-danger shadow">
             <div class="mb-3">
                 <span class="badge bg-dark border border-secondary text-light px-3 py-2 rounded-pill">
-                    📍 ZONA SUR — CALLE 8 DE DICIEMBRE ESQ. C. BARCELONA (LA RIOJA)
+                    📍 ZONA SUR / ZONA OESTE · LA RIOJA CAPITAL
                 </span>
             </div>
             <h1 class="fw-bold mb-2">POWERFIT NUTRITION</h1>
-            <p class="fs-5 text-danger fw-bold text-uppercase mb-3">HORARIO CONTINUO HASTA LAS 22:00 HS</p>
+            <p class="fs-5 text-danger fw-bold text-uppercase mb-3">09:00 A 13:00 HS Y 18:00 A 22:00 HS</p>
             <p class="text-secondary col-lg-6 mx-auto mb-4 small">
                 Suplementación deportiva, indumentaria fitness y accesorios. Envíos y delivery en todo el radio urbano.
             </p>
@@ -245,8 +245,8 @@ $productos = $queryProd->fetchAll();
     <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
         <div class="container">
             <p class="text-white mb-1 fw-bold">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
-            <p class="small mb-1">Calle 8 de Diciembre esq. C. Barcelona · Zona Sur, La Rioja Capital</p>
-            <p class="small mb-2">Horario continuo hasta las 22:00 hs · WhatsApp: +54 9 3804 32-4283</p>
+            <p class="small mb-1">Dos locales: Zona Sur y Zona Oeste · La Rioja Capital</p>
+            <p class="small mb-2">09:00 a 13:00 hs y 18:00 a 22:00 hs · WhatsApp: +54 9 3804 32-4283</p>
             <small class="text-secondary">&copy; 2026 PowerFit Nutrition — Todos los derechos reservados</small>
         </div>
     </footer>
