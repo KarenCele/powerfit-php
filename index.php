@@ -75,7 +75,7 @@ $productos = $queryProd->fetchAll();
     <!-- Alerta de Pedido Exitoso -->
     <?php if (isset($_GET['pedido']) && $_GET['pedido'] === 'exito'): ?>
         <div class="alert alert-success alert-dismissible fade show rounded-0 mb-0 text-center fw-bold" role="alert">
-            ¡Pedido N° <?= htmlspecialchars($_GET['nro'] ?? '') ?> registrado correctamente! El área de delivery preparará su paquete.
+            ¡Pedido N° <?= htmlspecialchars($_GET['nro'] ?? '') ?> registrado correctamente!
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
@@ -91,7 +91,7 @@ $productos = $queryProd->fetchAll();
             </div>
             <h1 class="fw-bold mb-2">POWERFIT NUTRITION</h1>
             <p class="fs-5 text-danger fw-bold text-uppercase mb-3">09:00 A 13:00 HS Y 18:00 A 22:00 HS</p>
-            <p class="text-secondary col-lg-6 mx-auto mb-4 small">
+            <p class="text-light opacity-75 col-lg-6 mx-auto mb-4 small">
                 Suplementación deportiva, indumentaria fitness y accesorios. Envíos y delivery en todo el radio urbano.
             </p>
             <a href="#catalogo" class="btn btn-powerfit px-4 py-2">EXPLORAR CATÁLOGO</a>
@@ -102,7 +102,7 @@ $productos = $queryProd->fetchAll();
     <main id="catalogo" class="container py-5">
         <div class="text-center mb-4">
             <h2 class="display-5 fw-bold mb-1">CATÁLOGO DE DISPONIBILIDAD</h2>
-            <div class="text-secondary small">CONSULTÁ EN TIEMPO REAL EL STOCK DE NUESTRO LOCAL</div>
+            <div class="text-light opacity-75 small">CONSULTÁ EN TIEMPO REAL EL STOCK DE NUESTROS LOCALES</div>
         </div>
 
         <!-- Buscador rápido -->
@@ -138,6 +138,7 @@ $productos = $queryProd->fetchAll();
                     $descSegura = htmlspecialchars($prod['descripcion'] ?? '', ENT_QUOTES, 'UTF-8');
                     $catNombre = htmlspecialchars($prod['categoria_nombre'] ?? 'POWERFIT', ENT_QUOTES, 'UTF-8');
                     $nombreJs = htmlspecialchars(json_encode($prod['nombre'], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                    $textoWpp = urlencode("Hola POWERFIT! Quería consultar por: " . $prod['nombre']);
                 ?>
                 <div class="col-12 col-md-6 col-lg-3 producto-item"
                      data-categoria="<?= (int)$prod['id_categoria'] ?>"
@@ -160,7 +161,7 @@ $productos = $queryProd->fetchAll();
                                 <?php endif; ?>
                             </div>
                             <h5 class="card-title impact-title fs-4 mb-1"><?= $nombreSeguro ?></h5>
-                            <p class="card-text text-secondary small flex-grow-1">
+                            <p class="card-text text-light opacity-75 small flex-grow-1">
                                 <?= $descSegura ?>
                             </p>
                             <div class="d-flex justify-content-between align-items-center my-3">
@@ -171,17 +172,95 @@ $productos = $queryProd->fetchAll();
                                     <span class="badge bg-secondary">SIN STOCK</span>
                                 <?php endif; ?>
                             </div>
-                            <button class="btn btn-powerfit w-100"
-                                    onclick="agregarAlCarrito(<?= (int)$prod['id_producto'] ?>, <?= $nombreJs ?>, <?= (float)$prod['precio'] ?>, <?= $stock ?>)"
-                                    <?= $stock === 0 ? 'disabled' : '' ?>>
-                                <?= $stock > 0 ? 'AGREGAR AL PEDIDO' : 'AGOTADO' ?>
-                            </button>
+                            <?php if ($stock > 0): ?>
+                                <button class="btn btn-powerfit w-100"
+                                        onclick="agregarAlCarrito(<?= (int)$prod['id_producto'] ?>, <?= $nombreJs ?>, <?= (float)$prod['precio'] ?>, <?= $stock ?>)">
+                                    AGREGAR AL PEDIDO
+                                </button>
+                            <?php else: ?>
+                                <a href="https://wa.me/5493804324283?text=<?= $textoWpp ?>"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn btn-outline-success w-100 btn-sm">
+                                    <i class="bi bi-whatsapp"></i> CONSULTAR INGRESO
+                                </a>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
             <?php endforeach; ?>
         </div>
     </main>
+
+    <!-- Sección Visual de Sucursales -->
+    <section id="sucursales" class="container py-5 border-top border-dark">
+        <div class="text-center mb-4">
+            <h2 class="display-6 fw-bold mb-1">NUESTRAS SUCURSALES</h2>
+            <p class="text-light opacity-75 small mb-0">Elegí el local más cercano para retirar tu pedido en La Rioja Capital</p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <!-- Sucursal Zona Sur -->
+            <div class="col-12 col-md-6 col-lg-5">
+                <div class="card h-100 bg-dark text-white border border-secondary shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title fw-bold text-danger mb-0">📍 Power fit LR. Zona sur</h5>
+                            <span class="badge bg-secondary">Zona Sur</span>
+                        </div>
+                        <p class="card-text text-light mb-1">Flor del Aire 19, F5300 La Rioja</p>
+                        <p class="card-text text-light opacity-75 small mb-3">
+                            <i class="bi bi-clock"></i> Lun a Sáb: 09:00 a 14:00 hs y 18:00 a 22:00 hs
+                        </p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a href="https://maps.app.goo.gl/5jbqc9SKq7HCjQTYA"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-outline-warning btn-sm flex-grow-1">
+                                <i class="bi bi-geo-alt"></i> Ver en Google Maps
+                            </a>
+                            <a href="https://wa.me/5493804324283?text=Hola%20POWERFIT!%20Consulta%20por%20sucursal%20Zona%20Sur"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-whatsapp"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sucursal Zona Oeste -->
+            <div class="col-12 col-md-6 col-lg-5">
+                <div class="card h-100 bg-dark text-white border border-secondary shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title fw-bold text-danger mb-0">📍 Power Fit LR</h5>
+                            <span class="badge bg-secondary">Zona Oeste</span>
+                        </div>
+                        <p class="card-text text-light mb-1">8 de Diciembre y C. Barcelona, F5300 La Rioja</p>
+                        <p class="card-text text-light opacity-75 small mb-3">
+                            <i class="bi bi-clock"></i> Lun a Sáb: 09:00 a 13:00 hs y 18:00 a 22:00 hs
+                        </p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a href="https://maps.app.goo.gl/FRnYAkXjeMEEaKSo9"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-outline-warning btn-sm flex-grow-1">
+                                <i class="bi bi-geo-alt"></i> Ver en Google Maps
+                            </a>
+                            <a href="https://wa.me/5493804324283?text=Hola%20POWERFIT!%20Consulta%20por%20sucursal%20Zona%20Oeste"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-whatsapp"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- Panel Lateral: Mi Pedido (Offcanvas Bootstrap) -->
     <div class="offcanvas offcanvas-end bg-dark text-white border-start border-secondary" tabindex="-1" id="offcanvasCart">
@@ -193,7 +272,7 @@ $productos = $queryProd->fetchAll();
 
             <!-- Listado dinámico de ítems -->
             <div id="items-carrito" class="flex-grow-1">
-                <p class="text-secondary text-center my-4">Tu pedido está vacío.</p>
+                <p class="text-light opacity-75 text-center my-4">Tu pedido está vacío.</p>
             </div>
 
             <!-- Total acumulado -->
@@ -207,7 +286,7 @@ $productos = $queryProd->fetchAll();
                 <form action="procesar_pedido.php" method="POST">
                     <input type="hidden" name="datos_carrito" id="datos_carrito">
 
-                    <h6 class="text-uppercase text-secondary small mb-2">Datos de Entrega</h6>
+                    <h6 class="text-uppercase text-light opacity-75 small mb-2">Datos de Entrega</h6>
                     <div class="mb-2">
                         <input type="text" name="nombre" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Nombre completo" required>
                     </div>
@@ -228,20 +307,20 @@ $productos = $queryProd->fetchAll();
                     </div>
 
                     <div id="bloque-retiro-sucursal" class="mb-2 p-2 rounded bg-black border border-secondary d-none">
-                        <label for="sucursal_retiro" class="form-label small text-secondary mb-1">
+                        <label for="sucursal_retiro" class="form-label small text-light opacity-75 mb-1">
                             Elegí la sucursal para retirar
                         </label>
                         <select name="sucursal_retiro" id="sucursal_retiro" class="form-select form-select-sm bg-dark text-white border-secondary mb-2">
                             <option value="Zona Sur" selected>Zona Sur — Flor del Aire 19</option>
-                            <option value="Zona Oeste">Zona Oeste — 8 de Diciembre y C. Barcelona</option>
+                            <option value="Zona Oeste">Zona Oeste — 8 de Diciembre</option>
                         </select>
 
                         <div id="info-sucursal-retiro" class="small text-light">
                             <div class="fw-bold text-danger mb-1">📍 Power fit LR. Zona sur</div>
-                            <div class="text-secondary mb-1">Flor del Aire 19, La Rioja Capital<br>Horario: 09:00 a 13:00 hs y 18:00 a 22:00 hs</div>
+                            <div class="text-light opacity-75 mb-1">Flor del Aire 19, La Rioja Capital<br>Horario: 09:00 a 14:00 hs y 18:00 a 22:00 hs</div>
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 <a id="link-maps-sucursal"
-                                   href="https://www.google.com/maps/search/?api=1&query=Flor+del+Aire+19+La+Rioja"
+                                   href="https://maps.app.goo.gl/5jbqc9SKq7HCjQTYA"
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="btn btn-outline-warning btn-sm py-1 px-2">
@@ -270,11 +349,11 @@ $productos = $queryProd->fetchAll();
     </div>
 
     <!-- Footer -->
-    <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
+    <footer class="bg-black text-light opacity-75 py-4 text-center border-top border-dark mt-5">
         <div class="container">
             <p class="text-white mb-1 fw-bold">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
             <p class="small mb-1">Zona Sur: Flor del Aire 19 · Zona Oeste: 8 de Diciembre y C. Barcelona (La Rioja Capital)</p>
-            <p class="small mb-2">09:00 a 13:00 hs y 18:00 a 22:00 hs · WhatsApp: +54 9 3804 32-4283</p>
+            <p class="small mb-2">WhatsApp: +54 9 3804 32-4283</p>
             <small class="text-secondary">&copy; 2026 PowerFit Nutrition — Todos los derechos reservados</small>
         </div>
     </footer>
@@ -305,12 +384,14 @@ $productos = $queryProd->fetchAll();
             'Zona Sur': {
                 titulo: '📍 Power fit LR. Zona sur',
                 texto: 'Flor del Aire 19, La Rioja Capital',
-                queryMaps: 'Flor+del+Aire+19+La+Rioja'
+                horario: 'Horario: 09:00 a 14:00 hs y 18:00 a 22:00 hs',
+                urlMaps: 'https://maps.app.goo.gl/5jbqc9SKq7HCjQTYA'
             },
             'Zona Oeste': {
                 titulo: '📍 Power Fit LR (Zona Oeste)',
                 texto: '8 de Diciembre y C. Barcelona, La Rioja Capital',
-                queryMaps: '8+de+Diciembre+C.+Barcelona+La+Rioja'
+                horario: 'Horario: 09:00 a 13:00 hs y 18:00 a 22:00 hs',
+                urlMaps: 'https://maps.app.goo.gl/FRnYAkXjeMEEaKSo9'
             }
         };
 
@@ -322,7 +403,7 @@ $productos = $queryProd->fetchAll();
 
             if (inputDireccion) {
                 inputDireccion.required = !esRetiro;
-                if (esRetiro && !inputDireccion.value.trim()) {
+                if (esRetiro && (!inputDireccion.value.trim() || inputDireccion.value.startsWith('Retiro en '))) {
                     inputDireccion.value = 'Retiro en ' + selectSucursal.value;
                 } else if (!esRetiro && inputDireccion.value.startsWith('Retiro en ')) {
                     inputDireccion.value = '';
@@ -331,9 +412,8 @@ $productos = $queryProd->fetchAll();
 
             const data = sucursales[selectSucursal.value] || sucursales['Zona Sur'];
             infoSucursal.querySelector('.fw-bold').textContent = data.titulo;
-            infoSucursal.querySelector('.text-secondary').innerHTML =
-                `${data.texto}<br>Horario: 09:00 a 13:00 hs y 18:00 a 22:00 hs`;
-            linkMaps.href = `https://www.google.com/maps/search/?api=1&query=${data.queryMaps}`;
+            infoSucursal.querySelector('.opacity-75').innerHTML = `${data.texto}<br>${data.horario}`;
+            linkMaps.href = data.urlMaps;
         }
 
         selectModalidad?.addEventListener('change', actualizarSucursalUI);
