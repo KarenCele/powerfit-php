@@ -97,7 +97,7 @@ if (isset($_POST['eliminar_producto'])) {
     }
 }
 
-// 3. Actualizar estado de envío y sincronizar stock (descuenta al pagar/confirmar, devuelve al cancelar)
+// 3. Actualizar estado de envío y sincronizar stock
 if (isset($_POST['cambiar_estado'])) {
     $idPedido    = intval($_POST['id_pedido'] ?? 0);
     $nuevoEstado = trim($_POST['estado_delivery'] ?? 'Pendiente');
@@ -328,7 +328,7 @@ $enviosPendientes = $pdo->query(
         <div class="d-flex justify-content-end mb-5" id="paginacionProductos"></div>
 
         <!-- Tabla de Pedidos y Actualización de Envíos -->
-        <h3 class="impact-title fs-2 mb-3">GESTIÓN DE ENVÍOS (DELIVERY)</h3>
+        <h3 class="impact-title fs-2 mb-3">GESTIÓN DE ENVÍOS (DELIVERY / RETIRO)</h3>
         <div class="table-responsive border border-secondary rounded">
             <table class="table table-dark table-hover align-middle mb-0">
                 <thead>
@@ -350,6 +350,9 @@ $enviosPendientes = $pdo->query(
                             <?php
                                 $idPed      = (int) $ped['id_pedido'];
                                 $listaItems = $detallesPorPedido[$idPed] ?? [];
+                                $dirTexto   = (string) ($ped['direccion'] ?? '');
+                                $esRetiro   = stripos($dirTexto, 'Retiro en') !== false;
+                                $sucLabel   = stripos($dirTexto, 'Zona Oeste') !== false ? 'Zona Oeste' : 'Zona Sur';
                             ?>
                             <tr>
                                 <td><strong>#<?= $idPed ?></strong></td>
@@ -357,7 +360,14 @@ $enviosPendientes = $pdo->query(
                                 <td><?= htmlspecialchars((string) $ped['cliente']) ?></td>
                                 <td>
                                     <div><i class="bi bi-telephone text-secondary"></i> <?= htmlspecialchars((string) $ped['telefono']) ?></div>
-                                    <div class="small text-secondary"><i class="bi bi-geo-alt"></i> <?= htmlspecialchars((string) $ped['direccion']) ?></div>
+                                    <div class="mb-1">
+                                        <?php if ($esRetiro): ?>
+                                            <span class="badge bg-warning text-dark">Retiro: <?= htmlspecialchars($sucLabel) ?></span>
+                                        <?php else: ?>
+                                            <span class="badge bg-info text-dark">Delivery</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="small text-secondary"><i class="bi bi-geo-alt"></i> <?= htmlspecialchars($dirTexto) ?></div>
                                 </td>
                                 <td class="small text-warning fw-semibold">
                                     <?php if (!empty($listaItems)): ?>

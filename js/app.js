@@ -1,6 +1,26 @@
 // js/app.js - Gestión del carrito del cliente
 
-let carrito = [];
+const STORAGE_KEY_CARRITO = 'powerfit_carrito_v1';
+
+let carrito = cargarCarritoGuardado();
+
+function cargarCarritoGuardado() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY_CARRITO);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function guardarCarrito() {
+    try {
+        localStorage.setItem(STORAGE_KEY_CARRITO, JSON.stringify(carrito));
+    } catch (e) {
+        // Ignorar si el navegador bloquea storage
+    }
+}
 
 function agregarAlCarrito(id, nombre, precio, maxStock) {
     const limite = parseInt(maxStock, 10) || 0;
@@ -14,7 +34,7 @@ function agregarAlCarrito(id, nombre, precio, maxStock) {
         if (itemExistente.cantidad < itemExistente.maxStock) {
             itemExistente.cantidad++;
         } else {
-            alert("Has alcanzado el límite de existencias disponibles para este producto.");
+            alert('Has alcanzado el límite de existencias disponibles para este producto.');
             return;
         }
     } else {
@@ -27,6 +47,7 @@ function agregarAlCarrito(id, nombre, precio, maxStock) {
         });
     }
 
+    guardarCarrito();
     actualizarVistaCarrito();
 
     const offcanvasEl = document.getElementById('offcanvasCart');
@@ -37,6 +58,7 @@ function agregarAlCarrito(id, nombre, precio, maxStock) {
 
 function eliminarDelCarrito(id) {
     carrito = carrito.filter(item => item.id !== id);
+    guardarCarrito();
     actualizarVistaCarrito();
 }
 
@@ -56,7 +78,7 @@ function actualizarVistaCarrito() {
 
     if (carrito.length === 0) {
         if (contenedor) {
-            contenedor.innerHTML = '<p class="text-secondary text-center my-4">Tu pedido está vacío.</p>';
+            contenedor.innerHTML = '<p class="text-light opacity-75 text-center my-4">Tu pedido está vacío.</p>';
         }
         if (btnConfirmar) {
             btnConfirmar.disabled = true;
@@ -75,7 +97,7 @@ function actualizarVistaCarrito() {
                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-dark pb-2">
                         <div>
                             <h6 class="mb-0 text-white">${item.nombre}</h6>
-                            <small class="text-secondary">$${item.precio.toLocaleString('es-AR')} x ${item.cantidad} u.</small>
+                            <small class="text-light opacity-75">$${item.precio.toLocaleString('es-AR')} x ${item.cantidad} u.</small>
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-danger fw-bold">$${subtotal.toLocaleString('es-AR')}</span>
@@ -100,7 +122,6 @@ function actualizarVistaCarrito() {
 
 // Filtrado interactivo por categoría en el catálogo
 function filtrarCategoria(catId, btnElement) {
-    // 1. Alternar estilo visual de los botones
     const botones = document.querySelectorAll('.btn-filter');
     botones.forEach(btn => {
         btn.classList.remove('btn-danger');
@@ -111,7 +132,6 @@ function filtrarCategoria(catId, btnElement) {
         btnElement.classList.add('btn-danger');
     }
 
-    // 2. Mostrar u ocultar las tarjetas según el id_categoria
     const items = document.querySelectorAll('.producto-item');
     items.forEach(item => {
         const itemCat = item.getAttribute('data-categoria');
@@ -122,3 +142,40 @@ function filtrarCategoria(catId, btnElement) {
         }
     });
 }
+
+function armarLinkWhatsAppPedido({ nombre, telefono, modalidad, sucursal, direccion, pago, totalTexto, items }) {
+    const lista = (items || []).map(i => `- ${i.cantidad}x ${i.nombre}`).join('\n');
+    const entregaTxt = modalidad === 'Retiro en local'
+        ? `Retiro en local (${sucursal || 'Zona Sur'})`
+        : `Delivery (${direccion || ''})`;
+
+    const msg = [
+        'Hola POWERFIT! Confirmé este pedido:',
+        lista,
+        `Total: ${totalTexto}`,
+        `Entrega: ${entregaTxt}`,
+        `Pago: ${pago}`,
+        `Cliente: ${nombre} (${telefono})`
+    ].join('\n');
+
+    return `https://wa.me/5493804324283?text=${encodeURIComponent(msg)}`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    actualizarVistaCarrito();
+
+    const formPedido = document.querySelector('#offcanvasCart form');
+    if (formPedido) {
+        formPedido.addEventListener('submit', () => {
+            const selectModalidad = formPedido.querySelector('select[name="modalidad_entrega"]');
+            const selectSucursal = formPedido.querySelector('select[name="sucursal_retiro"]');
+            const inputDireccion = formPedido.querySelector('input[name="direccion"]');
+
+            if (selectModalidad && selectModalidad.value === 'Retiro en local' && inputDireccion) {
+                const suc = selectSucursal ? selectSucursal.value : 'Zona Sur';
+                inputDireccion.value = `Retiro en ${suc}`;
+            }
+            guardarCarrito();
+        });
+    }
+});

@@ -12,6 +12,7 @@ $telefono         = trim($_POST['telefono'] ?? '');
 $direccion        = trim($_POST['direccion'] ?? '');
 $email            = trim($_POST['email'] ?? '');
 $modalidadEntrega = trim($_POST['modalidad_entrega'] ?? 'Envío a domicilio (Delivery)');
+$sucursalRetiro   = trim($_POST['sucursal_retiro'] ?? '');
 $metodoPago       = trim($_POST['metodo_pago'] ?? 'Efectivo');
 $carritoRaw       = $_POST['datos_carrito'] ?? ($_POST['carrito_json'] ?? '[]');
 $items            = json_decode($carritoRaw, true);
@@ -23,6 +24,27 @@ if (!is_array($items) || count($items) === 0) {
 
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     die('Ingresá un correo electrónico válido para confirmar el pedido.');
+}
+
+// Validación y normalización de modalidad y sucursal de retiro
+$esRetiro = stripos($modalidadEntrega, 'retiro') !== false;
+$sucursalesValidas = [
+    'Zona Sur'   => 'Flor del Aire 19',
+    'Zona Oeste' => '8 de Diciembre y C. Barcelona',
+];
+
+if ($esRetiro) {
+    if (!array_key_exists($sucursalRetiro, $sucursalesValidas)) {
+        $sucursalRetiro = 'Zona Sur';
+    }
+    $etiquetaModalidad   = 'Retiro en local - ' . $sucursalRetiro;
+    $direccionBase       = 'Retiro en ' . $sucursalRetiro . ' (' . $sucursalesValidas[$sucursalRetiro] . ')';
+    $direccionConDetalle = $direccionBase . ' [' . $etiquetaModalidad . ' - ' . $metodoPago . ']';
+} else {
+    $etiquetaModalidad   = 'Delivery';
+    $direccionConDetalle = $direccion !== ''
+        ? $direccion . ' [' . $etiquetaModalidad . ' - ' . $metodoPago . ']'
+        : '';
 }
 
 $stmtCliente = $pdo->prepare(
@@ -72,10 +94,9 @@ if (!$cliente):
     exit;
 endif;
 
-$etiquetaModalidad = stripos($modalidadEntrega, 'retiro') !== false ? 'Retiro' : 'Delivery';
-$direccionConDetalle = $direccion !== ''
-    ? $direccion . ' [' . $etiquetaModalidad . ' - ' . $metodoPago . ']'
-    : (string) $cliente['direccion'];
+if ($direccionConDetalle === '') {
+    $direccionConDetalle = (string) $cliente['direccion'];
+}
 
 try {
     $pdo->beginTransaction();
@@ -124,7 +145,7 @@ try {
 
     $idCliente = (int) $cliente['id_cliente'];
 
-    if ($nombre !== '' || $telefono !== '' || $direccion !== '') {
+    if ($nombre !== '' || $telefono !== '' || $direccionConDetalle !== '') {
         $stmtUpdCli = $pdo->prepare(
             'UPDATE cliente
              SET nombre = COALESCE(NULLIF(:nombre, ""), nombre),
