@@ -203,11 +203,11 @@ $productos = $queryProd->fetchAll();
                     <span class="price-tag text-danger fs-2" id="cart-total">$0</span>
                 </div>
 
-                <!-- Formulario de entrega a domicilio -->
+                <!-- Formulario de entrega -->
                 <form action="procesar_pedido.php" method="POST">
                     <input type="hidden" name="datos_carrito" id="datos_carrito">
 
-                    <h6 class="text-uppercase text-secondary small mb-2">Datos de Entrega (Delivery)</h6>
+                    <h6 class="text-uppercase text-secondary small mb-2">Datos de Entrega</h6>
                     <div class="mb-2">
                         <input type="text" name="nombre" class="form-control form-control-sm bg-black text-white border-secondary" placeholder="Nombre completo" required>
                     </div>
@@ -226,6 +226,34 @@ $productos = $queryProd->fetchAll();
                             <option value="Retiro en local">Entrega: Retiro en local</option>
                         </select>
                     </div>
+
+                    <div id="bloque-retiro-sucursal" class="mb-2 p-2 rounded bg-black border border-secondary d-none">
+                        <label for="sucursal_retiro" class="form-label small text-secondary mb-1">
+                            Elegí la sucursal para retirar
+                        </label>
+                        <select name="sucursal_retiro" id="sucursal_retiro" class="form-select form-select-sm bg-dark text-white border-secondary mb-2">
+                            <option value="Zona Sur" selected>Zona Sur — Flor del Aire 19</option>
+                            <option value="Zona Oeste">Zona Oeste — 8 de Diciembre y C. Barcelona</option>
+                        </select>
+
+                        <div id="info-sucursal-retiro" class="small text-light">
+                            <div class="fw-bold text-danger mb-1">📍 Power fit LR. Zona sur</div>
+                            <div class="text-secondary mb-1">Flor del Aire 19, La Rioja Capital<br>Horario: 09:00 a 13:00 hs y 18:00 a 22:00 hs</div>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <a id="link-maps-sucursal"
+                                   href="https://www.google.com/maps/search/?api=1&query=Flor+del+Aire+19+La+Rioja"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn btn-outline-warning btn-sm py-1 px-2">
+                                    <i class="bi bi-geo-alt"></i> Ver en mapa
+                                </a>
+                                <button type="button" id="btn-copiar-sucursal" class="btn btn-outline-light btn-sm py-1 px-2">
+                                    Copiar ubicación
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="mb-3">
                         <select name="metodo_pago" class="form-select form-select-sm bg-black text-white border-secondary">
                             <option value="Efectivo" selected>Pago: Efectivo (contra entrega / en local)</option>
@@ -245,7 +273,7 @@ $productos = $queryProd->fetchAll();
     <footer id="sucursales" class="bg-black text-secondary py-4 text-center border-top border-dark mt-5">
         <div class="container">
             <p class="text-white mb-1 fw-bold">POWERFIT LR — SUPLEMENTOS E INDUMENTARIA</p>
-            <p class="small mb-1">Dos locales: Zona Sur y Zona Oeste · La Rioja Capital</p>
+            <p class="small mb-1">Zona Sur: Flor del Aire 19 · Zona Oeste: 8 de Diciembre y C. Barcelona (La Rioja Capital)</p>
             <p class="small mb-2">09:00 a 13:00 hs y 18:00 a 22:00 hs · WhatsApp: +54 9 3804 32-4283</p>
             <small class="text-secondary">&copy; 2026 PowerFit Nutrition — Todos los derechos reservados</small>
         </div>
@@ -264,6 +292,59 @@ $productos = $queryProd->fetchAll();
                 });
             });
         }
+
+        const selectModalidad = document.querySelector('select[name="modalidad_entrega"]');
+        const bloqueRetiro = document.getElementById('bloque-retiro-sucursal');
+        const selectSucursal = document.getElementById('sucursal_retiro');
+        const infoSucursal = document.getElementById('info-sucursal-retiro');
+        const linkMaps = document.getElementById('link-maps-sucursal');
+        const btnCopiar = document.getElementById('btn-copiar-sucursal');
+        const inputDireccion = document.querySelector('input[name="direccion"]');
+
+        const sucursales = {
+            'Zona Sur': {
+                titulo: '📍 Power fit LR. Zona sur',
+                texto: 'Flor del Aire 19, La Rioja Capital',
+                queryMaps: 'Flor+del+Aire+19+La+Rioja'
+            },
+            'Zona Oeste': {
+                titulo: '📍 Power Fit LR (Zona Oeste)',
+                texto: '8 de Diciembre y C. Barcelona, La Rioja Capital',
+                queryMaps: '8+de+Diciembre+C.+Barcelona+La+Rioja'
+            }
+        };
+
+        function actualizarSucursalUI() {
+            const esRetiro = selectModalidad && selectModalidad.value === 'Retiro en local';
+            if (!bloqueRetiro) return;
+
+            bloqueRetiro.classList.toggle('d-none', !esRetiro);
+
+            if (inputDireccion) {
+                inputDireccion.required = !esRetiro;
+                if (esRetiro && !inputDireccion.value.trim()) {
+                    inputDireccion.value = 'Retiro en ' + selectSucursal.value;
+                } else if (!esRetiro && inputDireccion.value.startsWith('Retiro en ')) {
+                    inputDireccion.value = '';
+                }
+            }
+
+            const data = sucursales[selectSucursal.value] || sucursales['Zona Sur'];
+            infoSucursal.querySelector('.fw-bold').textContent = data.titulo;
+            infoSucursal.querySelector('.text-secondary').innerHTML =
+                `${data.texto}<br>Horario: 09:00 a 13:00 hs y 18:00 a 22:00 hs`;
+            linkMaps.href = `https://www.google.com/maps/search/?api=1&query=${data.queryMaps}`;
+        }
+
+        selectModalidad?.addEventListener('change', actualizarSucursalUI);
+        selectSucursal?.addEventListener('change', actualizarSucursalUI);
+
+        btnCopiar?.addEventListener('click', () => {
+            const data = sucursales[selectSucursal.value];
+            navigator.clipboard?.writeText(`${data.titulo} - ${data.texto}`);
+            btnCopiar.textContent = '¡Copiado!';
+            setTimeout(() => (btnCopiar.textContent = 'Copiar ubicación'), 1500);
+        });
     </script>
     <script src="js/app.js"></script>
 </body>
