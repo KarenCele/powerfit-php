@@ -20,7 +20,7 @@ $productos = $queryProd->fetchAll();
     <link rel="icon" type="image/jpeg" href="img/logopfjpeg.jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 
@@ -118,7 +118,7 @@ $productos = $queryProd->fetchAll();
         </div>
 
         <!-- Botones de Filtrado por Categoría -->
-        <div class="d-flex justify-content-center flex-wrap gap-2 mb-5">
+        <div class="d-flex justify-content-center flex-wrap gap-2 mb-5 filtros-categorias">
             <button class="btn btn-danger btn-sm px-3 btn-filter fw-bold" onclick="filtrarCategoria('todas', this)">
                 TODOS
             </button>
@@ -130,7 +130,7 @@ $productos = $queryProd->fetchAll();
         </div>
 
         <!-- Grilla de Productos -->
-        <div class="row g-4" id="contenedor-productos">
+        <div class="row g-4 productos-grid" id="contenedor-productos">
             <?php foreach ($productos as $prod): ?>
                 <?php
                     $stock = (int)$prod['stock'];

@@ -1,24 +1,40 @@
 @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600;700&family=Montserrat:wght@400;600;800&display=swap');
 
-html, body {
+:root {
+    --bg-main: #080808;
+    --bg-surface: #111111;
+    --bg-surface-elevated: #181818;
+    --border-subtle: #222222;
+    --accent-red: #e50914;
+    --accent-red-hover: #b3070f;
+    --text-main: #ffffff;
+    --text-muted: #aaaaaa;
+}
+
+html,
+body {
     overflow-x: hidden;
 }
 
 body {
-    background-color: #080808;
-    color: #ffffff;
+    background-color: var(--bg-main);
+    color: var(--text-main);
     font-family: 'Montserrat', sans-serif;
 }
 
-h1, h2, h3, .impact-title {
+h1,
+h2,
+h3,
+.impact-title {
     font-family: 'Teko', sans-serif;
     text-transform: uppercase;
     letter-spacing: 1.5px;
 }
 
+/* Navbar */
 .navbar-powerfit {
     background-color: #000000;
-    border-bottom: 2px solid #e50914;
+    border-bottom: 2px solid var(--accent-red);
     padding: 12px 0;
 }
 
@@ -26,54 +42,58 @@ h1, h2, h3, .impact-title {
     font-family: 'Teko', sans-serif;
     font-size: 2.2rem;
     letter-spacing: 2px;
-    color: #ffffff;
+    color: var(--text-main);
     text-decoration: none;
 }
+
 .logo-power span {
-    color: #e50914;
+    color: var(--accent-red);
 }
 
+/* Hero */
 .hero-powerfit {
     min-height: 52vh;
-    background: linear-gradient(rgba(0,0,0,0.85), rgba(8,8,8,0.98)), 
-                radial-gradient(circle at center, #2b0003 0%, #080808 80%);
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.85), rgba(8, 8, 8, 0.98)),
+        radial-gradient(circle at center, #2b0003 0%, var(--bg-main) 80%);
     border-bottom: 1px solid #1c1c1c;
 }
 
 .hero-powerfit h1 {
     font-size: 4rem;
     line-height: 0.95;
-    color: #ffffff;
+    color: var(--text-main);
     text-shadow: 0 0 20px rgba(229, 9, 20, 0.4);
 }
 
 .badge-sucursales {
     background: #151515;
-    border: 1px solid #333;
-    color: #ddd;
+    border: 1px solid #333333;
+    color: #dddddd;
     font-size: 0.85rem;
     padding: 6px 14px;
     border-radius: 50px;
     display: inline-block;
 }
 
+/* Cards de producto */
 .card-product {
-    background: #111111;
-    border: 1px solid #222222;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
     border-radius: 6px;
-    transition: transform 0.2s, border-color 0.2s;
+    transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .card-product:hover {
     transform: translateY(-4px);
-    border-color: #e50914 !important;
+    border-color: var(--accent-red) !important;
 }
 
 .card-img-placeholder {
     height: 160px;
-    background: #181818;
-    border-bottom: 1px solid #222;
-    color: #666;
+    background: var(--bg-surface-elevated);
+    border-bottom: 1px solid var(--border-subtle);
+    color: #666666;
     font-weight: 700;
     letter-spacing: 1px;
 }
@@ -81,33 +101,35 @@ h1, h2, h3, .impact-title {
 .price-tag {
     font-family: 'Teko', sans-serif;
     font-size: 2rem;
-    color: #ffffff;
+    color: var(--text-main);
     line-height: 1;
 }
 
+/* Botón principal */
 .btn-powerfit {
-    background-color: #e50914;
-    color: #ffffff;
+    background-color: var(--accent-red);
+    color: var(--text-main);
     font-family: 'Teko', sans-serif;
     font-size: 1.3rem;
     letter-spacing: 1px;
     border: none;
     border-radius: 4px;
     padding: 6px 14px;
-    transition: background 0.2s;
+    transition: background-color 0.2s ease;
 }
 
 .btn-powerfit:hover {
-    background-color: #b3070f;
-    color: #ffffff;
+    background-color: var(--accent-red-hover);
+    color: var(--text-main);
 }
 
+/* Botón flotante WhatsApp */
 .whatsapp-float {
     position: fixed;
     bottom: 25px;
     right: 25px;
     background-color: #25d366;
-    color: white;
+    color: #ffffff;
     width: 60px;
     height: 60px;
     border-radius: 50%;
@@ -118,14 +140,15 @@ h1, h2, h3, .impact-title {
     box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
     z-index: 999;
     text-decoration: none;
-    transition: transform 0.2s;
+    transition: transform 0.2s ease;
 }
 
 .whatsapp-float:hover {
     transform: scale(1.1);
-    color: white;
+    color: #ffffff;
 }
 
+/* Ajustes móviles */
 @media (max-width: 767.98px) {
     body {
         padding-bottom: 96px;
@@ -169,7 +192,7 @@ h1, h2, h3, .impact-title {
     }
 
     .card-product .card-body {
-        padding-bottom: 4.5rem;
+        padding-bottom: 1rem;
     }
 
     .price-tag {
@@ -187,5 +210,54 @@ h1, h2, h3, .impact-title {
         bottom: 14px;
         right: 14px;
         z-index: 1040;
+    }
+
+    /* Tira horizontal para categorías */
+    .filtros-categorias {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 8px;
+        padding: 4px 12px 10px;
+        scrollbar-width: none;
+    }
+
+    .filtros-categorias::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filtros-categorias > .btn-filter {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    /* Carrusel horizontal con scroll-snap */
+    .productos-grid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        gap: 12px;
+        padding: 8px 16px 20px;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        scroll-padding-left: 16px;
+        scrollbar-width: none;
+    }
+
+    .productos-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .productos-grid > .producto-item {
+        flex: 0 0 78% !important;
+        width: 78% !important;
+        max-width: 78% !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        scroll-snap-align: start;
     }
 }
