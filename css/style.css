@@ -151,7 +151,7 @@ h3,
 /* Ajustes móviles */
 @media (max-width: 767.98px) {
     body {
-        padding-bottom: 96px;
+        padding-bottom: 112px;
     }
 
     .navbar-powerfit {
@@ -192,7 +192,7 @@ h3,
     }
 
     .card-product .card-body {
-        padding-bottom: 1rem;
+        padding-bottom: 1.1rem;
     }
 
     .price-tag {
@@ -204,15 +204,15 @@ h3,
     }
 
     .whatsapp-float {
-        width: 48px;
-        height: 48px;
-        font-size: 24px;
-        bottom: 14px;
-        right: 14px;
+        width: 46px;
+        height: 46px;
+        font-size: 22px;
+        bottom: 16px;
+        right: 12px;
         z-index: 1040;
     }
 
-    /* Tira horizontal para categorías */
+    /* Tira horizontal para categorías con aire a ambos lados */
     .filtros-categorias {
         display: flex !important;
         flex-wrap: nowrap !important;
@@ -220,7 +220,8 @@ h3,
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         gap: 8px;
-        padding: 4px 12px 10px;
+        padding: 4px 16px 12px;
+        scroll-padding-left: 16px;
         scrollbar-width: none;
     }
 
@@ -233,7 +234,12 @@ h3,
         white-space: nowrap;
     }
 
-    /* Carrusel horizontal con scroll-snap */
+    .filtros-categorias::after {
+        content: "";
+        flex: 0 0 12px;
+    }
+
+    /* Carrusel horizontal con encuadre parejo */
     .productos-grid {
         display: flex !important;
         flex-wrap: nowrap !important;
@@ -241,7 +247,7 @@ h3,
         scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
         gap: 12px;
-        padding: 8px 16px 20px;
+        padding: 8px 16px 24px;
         margin-left: 0 !important;
         margin-right: 0 !important;
         scroll-padding-left: 16px;
@@ -253,11 +259,17 @@ h3,
     }
 
     .productos-grid > .producto-item {
-        flex: 0 0 78% !important;
-        width: 78% !important;
-        max-width: 78% !important;
+        flex: 0 0 86% !important;
+        width: 86% !important;
+        max-width: 86% !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
         scroll-snap-align: start;
+        scroll-snap-stop: always;
+    }
+
+    .productos-grid::after {
+        content: "";
+        flex: 0 0 12px;
     }
 }
